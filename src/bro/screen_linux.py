@@ -89,7 +89,7 @@ class LinuxScreen(PortableScreen):
 
     # ------------------------------------------------------------ tools
     def _check_tools(self) -> dict[str, str]:
-        if os.name != "posix" or not (os.environ.get("DISPLAY") or "").strip():
+        if not (os.environ.get("DISPLAY") or "").strip():
             raise ScreenError(
                 "O Bro precisa de uma sessão gráfica X11 (DISPLAY) no Linux. "
                 "Em Wayland, entre numa sessão X11 ou use o painel pelo navegador."

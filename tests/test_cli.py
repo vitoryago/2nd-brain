@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "bro", *args],
-        cwd=ROOT, capture_output=True, text=True, timeout=25,
-        env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src")},
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=25,
+        env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONUTF8": "1"},
     )
 
 
@@ -63,10 +63,10 @@ def test_provider_option_is_listed_and_unknown_env_provider_is_a_clean_error():
     for command in ("run", "serve", "doctor"):
         helped = run_cli(command, "--help")
         assert helped.returncode == 0 and "--provider" in helped.stdout, command
-    env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "BRO_PROVIDER": "antropic"}
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "BRO_PROVIDER": "antropic", "PYTHONUTF8": "1"}
     result = subprocess.run(
         [sys.executable, "-m", "bro", "run", "role para baixo", "--json"],
-        cwd=ROOT, capture_output=True, text=True, timeout=25, env=env,
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=25, env=env,
     )
     assert result.returncode == 2
     assert "Provedor desconhecido" in result.stderr and "anthropic" in result.stderr
