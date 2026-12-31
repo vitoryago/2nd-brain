@@ -26,7 +26,8 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 - **Aplicativo nativo de Mac** (`app/Skydive.app`, Swift + SwiftUI, sem dependências externas): janela flutuante que não rouba o foco do app que você está usando, ícone na barra de menu, botão de microfone grande, conversa em bolhas, cartão de confirmação com botões e respostas faladas com a voz do sistema.
 - **Conversa por voz em tempo real**: enquanto a janela está aberta, o app ouve e detecta quando você para de falar; a fala vai em fluxo para o modelo `gpt-live-transcribe` da OpenAI e o texto aparece enquanto você fala. A mesma conexão de voz é reaproveitada entre falas (sem abrir uma conexão nova a cada pedido). O atalho global **⌥⌘Espaço** (segure para falar) funciona de qualquer app, e também há um campo de texto opcional no ícone de teclado.
 - **Contexto da conversa com limite**: cada fala leva junto as trocas recentes (até 8 mensagens, cada uma encurtada) e um resumo curto das mais antigas, com teto de ~3.400 caracteres. “Não, eu quero o aplicativo” é entendido como correção do pedido anterior, sem estourar a janela de contexto. O histórico fica só na memória, na conversa atual; “Nova conversa” limpa tudo.
-- **Abre o aplicativo instalado, não o site**: pedidos como “abre pra mim o chatGPT, o aplicativo” viram atalho instantâneo que lança o `ChatGPT.app`; quando o nome do pacote tem sufixo (por exemplo `WhatsApp 2.app`), o motor procura o app certo e espera ele vir para a frente antes de observar a tela de novo.
+- **Confere o resultado antes de dizer que terminou**: depois de agir, o Skydive pergunta a um modelo de decisão (`typesafe/jev-1.16`, da TypeSafe, com `google/gemini-decision-2` como reserva, pela API de Decisões do OpenRouter) qual é a chance de o pedido estar realmente cumprido, olhando o que o computador mostra naquele momento. A resposta é uma probabilidade de 0 a 100%, não um texto. Acima de 80% (configurável), ele conclui e mostra a confiança junto da resposta (“Pronto, abri o ChatGPT (97% de confiança).”). Abaixo disso, ele não aceita um “pronto” nem pergunta à toa: devolve a evidência ao planejador para tentar de novo. Quando o pedido é só abrir um app, a conferência acontece assim que ele chega à frente. Perguntas de verdade continuam chegando até você; perguntas redundantes do tipo “o app está instalado?” são descartadas quando a tela já mostra o app aberto.
+- **Abre o aplicativo instalado, não o site**: pedidos como “abre pra mim o chatGPT, o aplicativo” viram atalho instantâneo que lança o `ChatGPT.app`; quando o nome do pacote tem sufixo (por exemplo `WhatsApp 2.app`), o motor procura o app certo e espera ele vir para a frente. Se o app não vier para a frente, o motor diz que não conseguiu em vez de fingir sucesso; nomes em português como “Calculadora” são traduzidos para o nome real do macOS (`Calculator`).
 - **Painel local** em `http://127.0.0.1:8787` com modo **Simular** e modo **Agir no computador**, diário de bordo, prévia da tela, confirmação e botão de parar.
 - **Atalhos instantâneos em português e inglês**: rolar para cima/baixo, topo/fim, nova aba, fechar aba, copiar, colar, salvar, desfazer, selecionar tudo, zoom, abrir apps conhecidos, abrir sites `http(s)` e digitar texto literal.
 - **Agente que lê texto antes de fotos**: a cada passo, o ajudante lista os botões, links, campos e textos da janela em foco pela Acessibilidade do Mac. Se houver controles úteis, o modelo recebe só essa lista em texto, sem foto, e responde com ações por id (`ax_press`, `ax_focus`) ou teclado.
@@ -39,7 +40,7 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 - **Voz**: o app nativo ouve, transcreve em tempo real, responde por voz (botão de alto-falante liga/desliga) e permite interromper a fala segurando o microfone. No painel web, o botão de microfone usa o reconhecimento do navegador quando disponível; no Terminal, `--voice` lê a resposta final com o comando `say` do Mac.
 - **API local** para criar tarefas, acompanhar eventos, aprovar, cancelar, parar e obter a prévia.
 - **Modo demonstração offline** (`--fake` / `make demo`) sem chave, sem rede e sem tocar na tela.
-- **213 testes automáticos** cobrindo atalhos, abertura de aplicativos, planos, contexto da conversa, segurança, trava pelo rótulo do botão, caminho por Acessibilidade e queda para a foto, laço do agente, tempos por passo, conexão reaproveitada, provedores OpenRouter/OpenAI/Anthropic, fallback de modelo, CLI e API.
+- **237 testes automáticos** cobrindo atalhos, abertura de aplicativos, verificação probabilística do resultado, planos, contexto da conversa, segurança, trava pelo rótulo do botão, caminho por Acessibilidade e queda para a foto, laço do agente, tempos por passo, conexão reaproveitada, provedores OpenRouter/OpenAI/Anthropic, fallback de modelo, CLI e API.
 
 ## O que ainda não existe
 
@@ -50,7 +51,7 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 - Desenho ou anotações por cima dos apps, e modo “guia” apontando sem clicar.
 - Suporte a Windows, Linux ou múltiplos monitores (esta versão usa só o monitor principal no macOS).
 - Servidor MCP pronto. A API HTTP já permite integrar; o MCP está no roteiro.
-- Um classificador de risco estatístico. A proteção atual é uma lista de palavras na tarefa e no rótulo do botão pressionado, mais o pedido de confirmação feito pelo modelo. Não é uma garantia contra todos os casos, e o caminho por foto não tem a checagem de rótulo.
+- Um classificador de risco estatístico. O verificador de resultado (Jev/Google) mede a chance de o pedido ter sido cumprido, não o risco da ação; a proteção continua sendo a lista de palavras na tarefa e no rótulo do botão pressionado, mais o pedido de confirmação feito pelo modelo. Não é uma garantia contra todos os casos, e o caminho por foto não tem a checagem de rótulo. Se o verificador estiver sem chave, sem internet ou fora do ar, o fluxo antigo continua sem ele (e o resultado fica sem confiança registrada).
 
 ## Começo rápido
 
@@ -170,6 +171,11 @@ Tudo tem um padrão e pode ser mudado por variável de ambiente. Veja [.env.exam
 | `SKYDIVE_API_BASE` | padrão do provedor | Endpoint da API; útil para um gateway compatível. |
 | `SKYDIVE_API_KEY_ENV` | padrão do provedor | Nome da variável de ambiente que guarda a chave. |
 | `SKYDIVE_TAKEOVER` | `active` | Pausa por movimento do mouse: `active` só pausa se o ponteiro está em movimento na checagem; `move` pausa com qualquer mexida; `off` desliga. O app de voz usa `off`. |
+| `SKYDIVE_VERIFIER` | `auto` | Verificador de resultado: `auto` usa quando há chave do OpenRouter; `on` exige; `off` desliga. |
+| `SKYDIVE_VERIFIER_MODEL` | `typesafe/jev-1.16` | Modelo de decisão principal da API de Decisões do OpenRouter. Ex.: `google/gemini-decision-2`. |
+| `SKYDIVE_VERIFIER_FALLBACK` | `google/gemini-decision-2` | Modelo reserva se o principal falhar ou recusar; vazio desliga a reserva. |
+| `SKYDIVE_VERIFY_THRESHOLD` | `0.80` | Probabilidade mínima (0,5 a 0,99) para aceitar que o objetivo foi cumprido ou que a pergunta é realmente necessária. |
+| `SKYDIVE_VERIFIER_TIMEOUT` | `4.0` | Tempo máximo, em segundos, por chamada ao verificador. |
 | `SKYDIVE_TRANSCRIBE_MODEL` | `gpt-live-transcribe` | Modelo de voz do app nativo (transcrição em fluxo pela OpenAI). |
 | `SKYDIVE_VAD_SILENCE_MS` | `420` | Silêncio (em ms) que encerra a fala no app nativo; de 250 a 1500. |
 | `SKYDIVE_CONFIG_DIR` | `~/.config/skydive` | Onde o app nativo procura `openai_key`, `openrouter_key` etc. |
@@ -270,7 +276,8 @@ flowchart LR
 - `src/skydive/safety.py`: valida o JSON do modelo, resolve ids da Acessibilidade e decide quando pedir confirmação, inclusive pelo rótulo do botão.
 - `src/skydive/screen.py`: leitura e ações por Acessibilidade, captura com ScreenCaptureKit (via ajudante nativo) e fallback com `screencapture`.
 - `src/skydive/planner.py`: adaptadores OpenRouter, OpenAI e Anthropic, fábrica `build_planner`, fallback e prompt dos dois modos de observação.
-- `src/skydive/agent.py`: o laço olhar (Acessibilidade ou foto) → planejar → confirmar → agir.
+- `src/skydive/verifier.py`: pergunta ao modelo de decisão (Jev, com reserva Google Gemini Decision 2, pela API de Decisões do OpenRouter) a probabilidade de o pedido estar cumprido, de ainda precisar de informação sua e de ser um pedido de ação no computador.
+- `src/skydive/agent.py`: o laço olhar (Acessibilidade ou foto) → planejar → confirmar → agir → conferir o resultado.
 - `src/skydive/server.py` e `ui.html`: painel e API local.
 - `native/SkydiveNative.swift`: leitura e ações por Acessibilidade, captura, cliques, teclado, rolagem e arrasto.
 - `src/skydive/cli.py`: `run`, `serve`, `doctor`, `demo` e `version`.
@@ -298,6 +305,10 @@ Máquina de teste: Apple M4 Pro, 48 GB de RAM, macOS 26.7.3, tela principal de 1
 | Voz em tempo real: texto final depois do fim da fala | **0,64 a 0,84 s** (mediana ~0,77 s) |
 | App nativo, escuta automática simulada com dois WAVs na mesma sessão (31/12) | sessão pronta em **1,0 s** uma vez; texto final **777 ms** e **773 ms** após o commit, sem nova conexão na segunda fala; silêncio que encerra a fala: 420 ms |
 | Atalho de voz “Abre pra mim o chatGPT, o aplicativo.” com o app nativo | **780 ms** no total, **0 chamadas ao modelo**, ChatGPT.app na frente |
+| Verificador de decisão em 8 casos de texto (31/12): Jev 1.16 · Gemini Decision 2 | mediana **237 ms** · **304 ms** por checagem; cerca de US$ 0,000007 · US$ 0,000017 por chamada; acertos de probabilidade: sucesso 0,90 a 0,99, falha 0,02 a 0,08, pergunta genuína 0,86 a 0,97 |
+| App nativo, “Abre pra mim o chatGPT, o aplicativo.” com verificação (31/12) | **1,08 s** no total já aquecido (primeira checagem fria: 2,5 s), **0 chamadas ao planejador**, ChatGPT na frente, **97% de confiança**; resposta “Pronto, abri o ChatGPT (97% de confiança).” |
+| App nativo, “pode abrir a calculadora pra mim?” fora do atalho (31/12) | **1,66 s**, **1 chamada ao planejador**, Calculadora na frente, **98% de confiança** |
+| App nativo, pergunta geral “me explica em uma frase o que é fotossíntese” (31/12) | **1,19 s**, verificador disse 0% de pedido de ação no computador; resposta normal mantida, sem confiança de execução |
 | `role para baixo` simulado no servidor já ligado (primeira versão) | 75 ms de núcleo, 111 ms de ponta a ponta no HTTP |
 | `pressione esc` ao vivo no servidor já ligado (primeira versão) | 207 ms de núcleo, 216 ms de ponta a ponta no HTTP |
 | Uma chamada ao modelo `qwen/qwen4-35b-a3b` (visão, JSON, `reasoning=low`) | mediana **1,14 s** em 6 chamadas de triagem (0,95 a 1,58 s) |
@@ -312,7 +323,7 @@ Os testes ao vivo usaram uma janela de teste própria; o registro da janela conf
 make test
 ```
 
-Roda 213 testes sem rede, sem chave e sem tocar na tela. Para testar de verdade o ajudante nativo em uma janela segura, veja `tests/SkydiveTestLab.swift`, `scripts/live_sandbox_test.sh`, `scripts/bench_live_ab.py`, `scripts/bench_live_ax.py` e [CONTRIBUTING.md](CONTRIBUTING.md).
+Roda 237 testes sem rede, sem chave e sem tocar na tela. Para testar de verdade o ajudante nativo em uma janela segura, veja `tests/SkydiveTestLab.swift`, `scripts/live_sandbox_test.sh`, `scripts/bench_live_ab.py`, `scripts/bench_live_ax.py` e [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença e créditos
 
@@ -322,4 +333,4 @@ Código original sob licença [MIT](LICENSE). O projeto não é afiliado à Open
 
 ### English in brief
 
-Skydive Open Source is a small, MIT-licensed, local-first computer-use core for macOS. Instant shortcuts (scroll, tabs, typing, opening apps/URLs) never call a model. For everything else it first reads the front window's buttons, fields and labels as text through macOS Accessibility and asks the model to plan from that list with no screenshot and no image tokens; only when the window exposes no usable controls does it fall back to a downscaled screenshot. It speaks directly to OpenRouter, OpenAI and Anthropic (Claude) with per-provider default and fallback models (`--provider` switches between them). On macOS it also ships as a native SwiftUI app (floating panel plus menu bar item): hold ⌥⌘Space or simply talk while its window is open; speech streams through OpenAI `gpt-live-transcribe` over one reused connection, the transcript plus a bounded summary of recent turns goes to the local engine, and actions or confirmations appear in the conversation. Risky steps still wait for a button; the native app keeps acting even if the mouse moves idly. It runs batches of up to four actions through one long-lived Swift helper and reuses the provider connection between steps. It stops for human confirmation before risky actions, and on the Accessibility path it also checks the real label of the button being pressed, so "Finalizar compra" or "Pagar agora" asks first even when the task sounds harmless. It ships with a local web console and HTTP API so other tools can embed the same engine. See [Quick start](#começo-rápido) for the commands; docs are in Portuguese.
+Skydive Open Source is a small, MIT-licensed, local-first computer-use core for macOS. Instant shortcuts (scroll, tabs, typing, opening apps/URLs) never call a model. For everything else it first reads the front window's buttons, fields and labels as text through macOS Accessibility and asks the model to plan from that list with no screenshot and no image tokens; only when the window exposes no usable controls does it fall back to a downscaled screenshot. It speaks directly to OpenRouter, OpenAI and Anthropic (Claude) with per-provider default and fallback models (`--provider` switches between them). On macOS it also ships as a native SwiftUI app (floating panel plus menu bar item): hold ⌥⌘Space or simply talk while its window is open; speech streams through OpenAI `gpt-live-transcribe` over one reused connection, the transcript plus a bounded summary of recent turns goes to the local engine, and actions or confirmations appear in the conversation. Risky steps still wait for a button; the native app keeps acting even if the mouse moves idly. After acting, it asks a decision model on OpenRouter's Decisions API (TypeSafe Jev 1.16, falling back to Google Gemini Decision 2) for the probability that the request was really completed and whether the user's input is genuinely needed; it only accepts completion above the configured threshold (0.80 by default), shows the confidence in its short reply, and sends the evidence back to the planner instead of asking redundant questions. It runs batches of up to four actions through one long-lived Swift helper and reuses the provider connection between steps. It stops for human confirmation before risky actions, and on the Accessibility path it also checks the real label of the button being pressed, so "Finalizar compra" or "Pagar agora" asks first even when the task sounds harmless. It ships with a local web console and HTTP API so other tools can embed the same engine. See [Quick start](#começo-rápido) for the commands; docs are in Portuguese.

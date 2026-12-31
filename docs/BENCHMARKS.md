@@ -357,6 +357,49 @@ O app passou a mandar, junto de cada fala, um bloco de contexto com as últimas 
 - **Ruído ambiente alto, vozes distantes e sotaques**: o limiar do VAD foi ajustado para uma sala silenciosa. Ainda não há cancelamento de eco; por isso o app para de ouvir enquanto fala.
 - **Palavra de ativação e memória persistente**: não existem nesta versão. O app só ouve com a janela aberta ou enquanto o atalho ⌥⌘Espaço estiver pressionado.
 
+## Verificação probabilística do resultado (31/12)
+
+Depois de perceber que o modelo abria o `ChatGPT.app` e ainda perguntava se o app estava instalado, o motor passou a pedir a um **modelo de decisão** a probabilidade de o pedido estar cumprido, olhando a observação do computador. A API de Decisões da OpenRouter (`POST https://openrouter.ai/api/v1/decisions`) recebe um estado em texto e perguntas `noul` (sim/não com probabilidade) e devolve números, não texto. Testamos o TypeSafe **Jev** (o “Jav”, J-E-V, que o dono citou), o **Gemini Decision 2** do Google e o Cloudflare Clef 2, todos selecionáveis por `SKYDIVE_VERIFIER_MODEL` e `SKYDIVE_VERIFIER_FALLBACK`.
+
+### Modelos de decisão em 8 casos (texto)
+
+Os mesmos 8 estados foram enviados aos modelos em 31/12, com três perguntas por chamada (pedido cumprido? precisa de informação sua? é pedido de ação no computador?). A máquina e as contas são as mesmas das outras tabelas; latência é ida e volta completa, sem reaproveitar conexão entre modelos. Custos vêm de `usage.cost` da própria resposta.
+
+| Modelo | Mediana (8 chamadas) | Faixa | Custo por checagem | Probabilidade nos casos de sucesso | Nos casos de falha |
+| --- | ---: | ---: | ---: | --- | --- |
+| **TypeSafe Jev 1.16** (`typesafe/jev-1.16`) | **237 ms** | 206 a 441 ms | ~US$ 0,0000074 | 0,95 a 0,99 | 0,02 a 0,08 |
+| TypeSafe Jev 1.14 | 238 ms | 213 a 387 ms | ~US$ 0,000015 | 0,90 a 0,98 | 0,03 a 0,08 |
+| **Google Gemini Decision 2** (`google/gemini-decision-2`) | **304 ms** | 276 a 629 ms | ~US$ 0,000017 | 0,98 a 0,99 | 0,006 a 0,02 |
+| Cloudflare Clef 2 (`cloudflare/clef-2`) | 276 ms | 157 a 496 ms | ~US$ 0,000071 | 0,97 a 0,99 | 0,008 a 0,03 |
+
+Exemplos de como o Jev 1.16 separou os casos (probabilidade de “cumprido”):
+
+| Situação descrita no estado | Probabilidade de cumprido | Probabilidade de precisar de informação sua |
+| --- | ---: | ---: |
+| Pedido “Abre pra mim o chatGPT, o aplicativo”, app ChatGPT em primeiro plano | 0,99 | 0,01 |
+| Mesmo pedido e mesma ação relatada, mas Google Chrome na frente | 0,04 | 0,08 |
+| App aberto e o modelo ia perguntar “O aplicativo ChatGPT está instalado no seu Mac?” | 0,99 | 0,02 |
+| Pedido “abra o arquivo”, nenhuma ação, Finder sem arquivo escolhido (pergunta genuína) | 0,02 | 0,96 |
+| Campo de busca com o valor pedido | 0,98 | 0,02 |
+| Campo de busca vazio depois de tentar digitar | 0,02 | 0,03 |
+
+Escolhemos **Jev 1.16 como principal** (mais rápido e barato, com boa separação) e **Gemini Decision 2 como reserva** (outro fornecedor, também calibrado e barato). O limite adotado é **0,80**: acima dele o motor aceita que o objetivo foi cumprido ou que a pergunta é necessária; no meio, continua agindo. Se os dois falharem ou recusarem, a tarefa segue sem verificação e sem `confidence`.
+
+### Do anúncio à tela: o que os testes ao vivo mostraram
+
+- **Texto ganha de foto para checar abertura de app.** Para “pode abrir a calculadora pra mim?” com a Calculadora em primeiro plano, o Jev deu **0,98** só com o texto “Aplicativo em primeiro plano: Calculator”, mas **0,75 a 0,85** quando a mesma checagem incluía uma foto da tela (a janela da Calculadora aparecia sobre o Chrome). Por isso a conferência de “só abrir app” usa o app em primeiro plano lido ao vivo e não gasta foto; a foto fica para passos sem controles úteis, onde o texto não basta.
+- **Acessibilidade atrasada enganava o verificador.** O ajudante lia o app em primeiro plano pelo `NSWorkspace`, que continuou dizendo “Google Chrome” por mais de 560 ms depois de o ChatGPT já estar na frente pelo `lsappinfo`; com isso, o estado misturava “em primeiro plano: ChatGPT” com controles do Chrome e o Jev dava 0,05 a 0,09. O motor agora usa o `lsappinfo` como verdade e descarta a lista de controles quando os dois discordam. Antes do ajuste, uma tarefa de abrir app pelo modelo chegou a 12 passos e 36 s; depois, terminou em 1,7 s.
+- **Jev 1.16 em produção local (OpenRouter, já aquecido):** “Abre pra mim o chatGPT, o aplicativo.” pelo app nativo terminou em **0,99 a 1,08 s** (primeira checagem fria: 2,5 s), **0 chamadas ao planejador**, ChatGPT na frente, **97 a 98% de confiança**, sem pergunta extra; texto final “Pronto, abri o ChatGPT (97% de confiança).”.
+- **Caminho pelo modelo, fora do atalho:** “pode abrir a calculadora pra mim?” terminou em **1,66 s**, **1 chamada ao planejador**, Calculadora na frente, **98% de confiança**, texto “Pronto, abri o Calculator (98% de confiança).”. O planejador escreveu “Calculadora”; o `open_target` traduziu para o nome real do pacote (`Calculator`).
+- **Pergunta de conversa:** “me explica em uma frase o que é fotossíntese” levou **1,19 s**, o verificador devolveu **0% de pedido de ação no computador** e a resposta normal foi mantida, sem confiança de execução.
+- **Antes do ajuste, falhas viraram novas tentativas:** quando a observação não confirmava o objetivo, o motor não aceitava o “pronto” do planejador e devolvia a evidência; nos testes unitários, um “já está aberto no Chrome” sem ação foi recusado e o planejador tentou de novo. Uma resposta de conversa comum, sem ação, é aceita quando o verificador diz que não era pedido de ação.
+
+### O que ainda não foi medido na verificação
+
+- Calibração em dezenas de tarefas reais e variadas; os testes acima são oito estados escritos à mão e quatro tarefas ao vivo.
+- Falsos positivos em telas parecidas (por exemplo, outro app com nome parecido aberto) e o comportamento quando o planejador e o verificador discordam várias vezes seguidas.
+- Latência em rede lenta: cada checagem tem teto de 4 s e, se falhar, a tarefa continua sem esperar além disso.
+
 ## O que não foi medido
 
 - Comparação com o Skydive da OpenAI, Freefall, Opensky ou DeskDive nas mesmas tarefas.

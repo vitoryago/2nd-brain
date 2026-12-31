@@ -6,14 +6,14 @@ Obrigado por olhar o projeto. Ele é pequeno de propósito: prefira uma mudança
 
 ```bash
 make setup     # venv + ajudante Swift + pacote em modo editável
-make test      # 213 testes sem rede, sem chave e sem efeitos reais
+make test      # 237 testes sem rede, sem chave e sem efeitos reais
 make demo      # passeio offline
 make app       # compila o aplicativo nativo de Mac (app/Skydive.app)
 ```
 
 Requisitos: macOS 14+, Python 3.10+ e as Ferramentas de Linha de Comando da Apple. O pacote Python não tem dependências obrigatórias; o app nativo usa só Swift, SwiftUI, AVFoundation e Carbon, já incluídos no macOS.
 
-O app nativo fica em `app/Sources/*.swift` e é compilado por `scripts/build_app.sh` em `app/Skydive.app`. Para mexer nele, rode `make app` e abra `app/Skydive.app`. Os testes de voz sem interface ficam no próprio binário: `--selftest-wav`, `--selftest-sim` e `--selftest-mic` (gastam chamadas reais na OpenAI e precisam da chave em `~/.config/skydive/openai_key` ou em `OPENAI_API_KEY`).
+O app nativo fica em `app/Sources/*.swift` e é compilado por `scripts/build_app.sh` em `app/Skydive.app`. Para mexer nele, rode `make app` e abra `app/Skydive.app`. Os testes de voz sem interface ficam no próprio binário: `--selftest-wav`, `--selftest-sim` e `--selftest-mic` (gastam chamadas reais na OpenAI e precisam da chave em `~/.config/skydive/openai_key` ou em `OPENAI_API_KEY`). O verificador de resultado (`src/skydive/verifier.py`) tem testes com um cliente HTTP falso; para experimentar outro modelo de decisão no OpenRouter, use `SKYDIVE_VERIFIER_MODEL` (por exemplo `google/gemini-decision-2`) e `SKYDIVE_VERIFIER_FALLBACK`.
 
 ## Regras de ouro
 

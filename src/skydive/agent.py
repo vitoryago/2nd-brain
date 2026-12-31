@@ -15,9 +15,11 @@ from .screen import (
     MacScreen,
     PlanExecutionError,
     ScreenError,
+    _fold_app_name,
     to_native_actions,
 )
 from .config import Settings
+from .verifier import Verdict, build_verifier, summarize_observation
 
 EventCallback = Callable[[dict[str, Any]], None]
 FrameCallback = Callable[[bytes], None]
@@ -30,6 +32,52 @@ COORD_KEYS = {
     "move": (("x", "y"),),
     "drag": (("x", "y"), ("x2", "y2")),
 }
+
+_UNCERTAIN_MARKERS = (
+    "?", "não consegui", "nao consegui", "não foi possível", "nao foi possivel", "não está instalado",
+    "nao esta instalado", "não sei", "nao sei", "desculp", "parece que", "verifique se", "confirme se",
+    "se sim", "se não", "se nao", "você prefere", "voce prefere", "posso tentar", "quer que eu",
+    "deseja que eu", "me diga", "me confirme", "pode me confirmar", "está instalado", "esta instalado",
+    "vou abrir", "vou tentar", "vou carregar", "vou fazer", "abrindo", "carregando", "tentando",
+)
+
+
+def _message_is_uncertain(text: str) -> bool:
+    """True for questions, apologies or doubts: messages that should not be sent after a confirmed win."""
+
+    folded = (text or "").strip().lower()
+    if not folded:
+        return True
+    return any(marker in folded for marker in _UNCERTAIN_MARKERS)
+
+
+def _opened_say(targets: list[str]) -> str:
+    """Short confirmation after an app or site was opened and seen in front."""
+
+    names: list[str] = []
+    for target in targets:
+        target = str(target or "").strip()
+        if not target:
+            continue
+        if target.startswith(("http://", "https://")):
+            names.append("o site")
+            continue
+        base = target.rstrip("/").split("/")[-1]
+        if base.lower().endswith(".app"):
+            base = base[:-4]
+        if base:
+            names.append(base)
+    if not names:
+        return "Pronto."
+    if len(names) == 1:
+        name = names[0]
+        if name == "o site":
+            return "Pronto, abri o site."
+        if name.lower() in {"calculadora", "calculadora do mac"}:
+            return "Pronto, abri a calculadora."
+        return f"Pronto, abri o {name}."
+    parts = [f"o {name}" if name != "o site" else name for name in names]
+    return "Pronto, abri " + ", ".join(parts[:-1]) + f" e {parts[-1]}."
 
 
 def status_title(status: str, mode: str) -> str:
@@ -59,6 +107,7 @@ class Agent:
         stop_event: threading.Event | None = None,
         confirm_callback: ConfirmCallback | None = None,
         speaker: SpeakCallback | None = None,
+        verifier: Any | None = None,
     ) -> None:
         self.screen = screen
         self.planner = planner
@@ -68,6 +117,7 @@ class Agent:
         self.stop_event = stop_event or threading.Event()
         self.confirm_callback = confirm_callback
         self.speaker = speaker
+        self.verifier = build_verifier(settings) if verifier is None else verifier
         self._info: dict[str, Any] | None = None
         self._started = 0.0
         self._result: AgentResult | None = None
@@ -114,6 +164,151 @@ class Agent:
                 pass
         return frame
 
+    # ---------------------------------------------------------------- verification
+    def _observe(self, result: AgentResult) -> dict[str, Any]:
+        """Read what the computer actually shows right now (front app, window and controls)."""
+
+        observation: dict[str, Any] = {
+            "frontmost": "", "app": "", "window": "", "elements": [], "frame": None, "stale_ax": False,
+        }
+        front = getattr(self.screen, "frontmost", None)
+        if callable(front):
+            try:
+                observation["frontmost"] = str(front() or "")
+            except Exception:
+                pass
+        read_ax = getattr(self.screen, "accessibility", None)
+        if self.settings.ax_mode != "off" and callable(read_ax):
+            try:
+                info = read_ax()
+                if isinstance(info, dict) and info.get("ok"):
+                    observation["app"] = str(info.get("app") or "")
+                    observation["window"] = str(info.get("window") or "")
+                    observation["elements"] = list(info.get("elements") or [])
+            except Exception:
+                pass
+        # The native helper reads the front app through NSWorkspace, which can lag for a moment
+        # after an app switch. lsappinfo above is live, so when the two disagree the AX list is
+        # from the previous app and must not be shown to the verifier as the current screen.
+        front_folded = _fold_app_name(str(observation["frontmost"]))
+        ax_folded = _fold_app_name(str(observation["app"]))
+        if front_folded and ax_folded and front_folded != ax_folded:
+            observation["stale_ax"] = True
+            observation["app"] = ""
+            observation["window"] = ""
+            observation["elements"] = []
+        return observation
+
+    def _goal_ok(self, verdict: Any) -> bool:
+        value = getattr(verdict, "goal_probability", None)
+        return bool(getattr(verdict, "answered", False) and value is not None and float(value) >= self._threshold())
+
+    def _needs_user_ok(self, verdict: Any) -> bool:
+        value = getattr(verdict, "needs_user_probability", None)
+        return bool(getattr(verdict, "answered", False) and value is not None and float(value) >= self._threshold())
+
+    def _requires_action_ok(self, verdict: Any) -> bool:
+        value = getattr(verdict, "requires_action_probability", None)
+        return bool(getattr(verdict, "answered", False) and value is not None and float(value) >= self._threshold())
+
+    def _threshold(self) -> float:
+        return float(getattr(self.settings, "verify_threshold", 0.80))
+
+    def _completion_say(self, result: AgentResult, planned: str = "") -> str:
+        """A short truthful sentence once the goal is confirmed; never a redundant question."""
+
+        if planned and not _message_is_uncertain(planned):
+            return planned.strip()
+        for action in reversed(result.actions):
+            if action.get("type") == "open" and action.get("status") == "done":
+                target = str(action.get("target") or "").strip()
+                if target.startswith(("http://", "https://")):
+                    return "Pronto, abri o site."
+                name = target.rstrip("/").split("/")[-1]
+                if name.lower().endswith(".app"):
+                    name = name[:-4]
+                if name:
+                    if name.lower() in {"calculadora", "calculadora do mac"}:
+                        return "Pronto, abri a calculadora."
+                    return f"Pronto, abri o {name}."
+        return "Pronto, já está feito."
+
+    def _verified_say(self, say: str, verdict: Any) -> str:
+        """Adds the verifier probability to a short result sentence shown to the person."""
+
+        value = getattr(verdict, "goal_probability", None)
+        if value is None or not getattr(verdict, "answered", False):
+            return say
+        pct = int(round(float(value) * 100))
+        base = (say or "").strip()
+        if base.endswith("."):
+            base = base[:-1]
+        return f"{base} ({pct}% de confiança)." if base else f"Pronto ({pct}% de confiança)."
+
+    def _verify_state(self, result: AgentResult, task: str, proposed: str = "", need_frame: bool = False) -> Verdict | None:
+        """Ask the decision model how likely it is that the request is truly done."""
+
+        if self.verifier is None or result.mode != "live" or self._stopped():
+            return None
+        observation = self._observe(result)
+        frame: Frame | None = None
+        if need_frame and not usable_elements(observation["elements"]):
+            try:
+                frame = self.screen.capture()
+                self._timings["capture_ms"] += frame.capture_ms
+                observation["frame"] = True
+                if self.on_frame:
+                    try:
+                        self.on_frame(frame.jpeg)
+                    except Exception:
+                        pass
+            except Exception:
+                frame = None
+        started = time.perf_counter()
+        try:
+            verdict = self.verifier.verify(task, list(result.actions), observation, proposed=proposed, frame=frame)
+        except Exception as exc:  # a verifier problem must never end the task
+            verdict = Verdict(error=str(exc)[:200], threshold=self._threshold())
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
+        self._timings["verifier_ms"] = float(self._timings.get("verifier_ms", 0.0)) + elapsed_ms
+        self._timings["verifier_calls"] = int(self._timings.get("verifier_calls", 0)) + 1
+        if isinstance(verdict, Verdict):
+            if not verdict.observation_summary:
+                verdict.observation_summary = summarize_observation(observation)
+            if not verdict.threshold:
+                verdict.threshold = self._threshold()
+        if getattr(verdict, "model", ""):
+            self._timings["verifier_model"] = str(verdict.model)
+        result.verification = verdict.to_dict() if isinstance(verdict, Verdict) else dict(getattr(verdict, "__dict__", {}))
+        if getattr(verdict, "answered", False):
+            result.confidence = float(verdict.goal_probability)  # type: ignore[arg-type]
+            done_pct = int(round(float(verdict.goal_probability) * 100))
+            need_pct = int(round(float(verdict.needs_user_probability or 0.0) * 100))
+            action_pct = int(round(float(verdict.requires_action_probability or 0.0) * 100))
+            detail = f"{done_pct}% de chance de estar concluído; {need_pct}% de precisar de informação sua; {action_pct}% de pedir ação no computador"
+            self._emit("verification", "Conferi o resultado", detail, {
+                "goal_probability": verdict.goal_probability,
+                "needs_user_probability": verdict.needs_user_probability,
+                "requires_action_probability": verdict.requires_action_probability,
+                "goal_achieved": self._goal_ok(verdict),
+                "needs_user": self._needs_user_ok(verdict),
+                "requires_action": self._requires_action_ok(verdict),
+                "model": verdict.model,
+                "latency_ms": round(elapsed_ms, 1),
+            })
+        return verdict
+
+    def _verification_nudge(self, verdict: Any, result: AgentResult) -> str:
+        probability = float(getattr(verdict, "goal_probability", 0.0) or 0.0)
+        pct = int(round(probability * 100))
+        summary = str(getattr(verdict, "observation_summary", "") or "sem leitura da tela")
+        return (
+            f"[verificação automática] A observação atual NÃO confirma que o pedido foi concluído "
+            f"(probabilidade de estar concluído: {pct}%; modelo: {getattr(verdict, 'model', '') or 'verificador'}). "
+            f"Evidência lida agora: {summary[:420]}. "
+            "Não pergunte à pessoa algo que você mesmo pode conferir agindo. Se ainda puder agir, escolha a próxima ação."
+        )
+
     def _finalize(self, result: AgentResult) -> None:
         result.timings = {
             "total_ms": round((time.perf_counter() - self._started) * 1000.0, 1),
@@ -124,6 +319,8 @@ class Agent:
             "ax_ms": round(self._timings.get("ax_ms", 0.0), 1),
             "elements_steps": int(self._timings.get("elements_steps", 0)),
             "model_calls": int(self._timings.get("model_calls", 0)),
+            "verifier_ms": round(float(self._timings.get("verifier_ms", 0.0)), 1),
+            "verifier_calls": int(self._timings.get("verifier_calls", 0)),
             "fast_path": bool(self._timings.get("fast_path", False)),
             "steps": [
                 {key: (round(value, 1) if isinstance(value, float) else value) for key, value in step.items()}
@@ -177,7 +374,7 @@ class Agent:
     def close(self) -> None:
         """Stop the long-lived native helper, if the screen has one."""
 
-        for part in (self.screen, self.planner):
+        for part in (self.screen, self.planner, self.verifier):
             close = getattr(part, "close", None)
             if callable(close):
                 try:
@@ -194,6 +391,7 @@ class Agent:
         self._timings = {
             "capture_ms": 0.0, "ax_ms": 0.0, "planner_ms": 0.0, "actions_ms": 0.0, "settle_ms": 0.0,
             "elements_steps": 0, "model_calls": 0, "fast_path": False,
+            "verifier_ms": 0.0, "verifier_calls": 0,
         }
         self._step_timings: list[dict[str, Any]] = []
         self._spoken = False
@@ -242,9 +440,27 @@ class Agent:
         if self._stopped():
             return self._finish(result, "stopped", "Parei no meio do caminho.", "Você pediu para parar.")
         say = ""
+        detail = "Nenhum modelo foi chamado."
         if mode == "dry_run":
             say = "Simulação: " + "; ".join(labels) + ". Nada foi mexido."
-        return self._finish(result, "done", say, "Nenhum modelo foi chamado.")
+        else:
+            opened = [str(a.get("target", "")) for a in plan.actions if a.get("type") == "open"]
+            if opened:
+                # The screen already proved the app is in front (open_target raises otherwise).
+                # The decision model adds a calibrated probability on top of that observation.
+                say = _opened_say(opened)
+                verdict = self._verify_state(result, task, proposed=say, need_frame=False)
+                if verdict is not None and verdict.answered:
+                    say = self._verified_say(say, verdict)
+                if verdict is None or not verdict.answered:
+                    result.confidence = 1.0
+                    result.verification = {
+                        "answered": True, "goal_probability": 1.0, "needs_user_probability": 0.0,
+                        "threshold": self._threshold(), "goal_achieved": True, "needs_user": False,
+                        "model": "observação direta", "source": "deterministic",
+                    }
+                detail = "Atalho instantâneo; o app foi visto em primeiro plano."
+        return self._finish(result, "done", say, detail)
 
     # ---------------------------------------------------------------- model loop
     def _run_model(self, task: str, result: AgentResult, mode: str, confirmed: bool, max_steps: int,
@@ -275,6 +491,7 @@ class Agent:
             except ScreenError:
                 expected_cursor = None
         turn = 0
+        executed_any = False
         while turn < max_steps:
             if self._stopped():
                 return self._finish(result, "stopped", "Parei antes do próximo passo.", "Você pediu para parar.")
@@ -368,6 +585,17 @@ class Agent:
             result.steps = turn
 
             if plan.question and not plan.actions:
+                if mode == "live" and self.verifier is not None:
+                    verdict = self._verify_state(result, task, proposed=plan.question, need_frame=False)
+                    if verdict is not None and verdict.answered:
+                        if self._goal_ok(verdict):
+                            message = self._verified_say(self._completion_say(result), verdict)
+                            return self._finish(result, "done", message, "Verificação automática: o pedido já estava cumprido.")
+                        if not self._needs_user_ok(verdict) and turn < max_steps:
+                            history.append(f"[passo {turn}] nenhuma ação; pergunta adiada: {plan.question}")
+                            history.append(self._verification_nudge(verdict, result))
+                            self._emit("info", "Vou tentar pelo computador", "Ainda não está confirmado e não parece faltar informação sua; vou tentar agir em vez de perguntar.", {"goal_probability": verdict.goal_probability})
+                            continue
                 return self._finish(result, "needs_user", plan.question, plan.say, emit_say=True)
 
             if mode == "live":
@@ -390,7 +618,44 @@ class Agent:
 
             if not plan.actions:
                 # Approved confirmation with no actions, or a plain final answer.
-                return self._finish(result, "done", plan.say or "Tarefa concluída.", "Nenhuma ação foi necessária.")
+                planned = plan.say or "Tarefa concluída."
+                if mode == "live" and not executed_any and self.verifier is not None:
+                    # No action yet: check whether this was really a computer request the planner is
+                    # waving away ("it is already open in Chrome") or just a normal question.
+                    verdict = self._verify_state(result, task, proposed=plan.say, need_frame=False)
+                    if verdict is not None and verdict.answered and self._requires_action_ok(verdict):
+                        if self._goal_ok(verdict):
+                            message = self._verified_say(self._completion_say(result, plan.say), verdict)
+                            return self._finish(result, "done", message, "Verificação automática: objetivo já estava cumprido.")
+                        if not self._needs_user_ok(verdict) and turn < max_steps:
+                            history.append(f"[passo {turn}] resposta final sem ação: {planned}")
+                            history.append(self._verification_nudge(verdict, result))
+                            self._emit("info", "Vou tentar pelo computador", "O pedido é para agir e nada foi executado ainda; vou resolver em vez de só responder.", {"goal_probability": verdict.goal_probability})
+                            continue
+                    elif verdict is not None and verdict.answered:
+                        # Ordinary conversation: keep the answer; no execution confidence to report.
+                        result.confidence = None
+                        result.verification = dict(result.verification, requires_action=False, confidence=None)
+                if mode == "live" and executed_any and self.verifier is not None:
+                    verdict = self._verify_state(result, task, proposed=plan.say, need_frame=True)
+                    if verdict is not None and verdict.answered:
+                        if self._goal_ok(verdict):
+                            message = self._verified_say(self._completion_say(result, plan.say), verdict)
+                            return self._finish(result, "done", message, "Verificação automática: objetivo confirmado.")
+                        if self._needs_user_ok(verdict):
+                            message = plan.say if ("?" in (plan.say or "")) else "Preciso de uma informação sua para continuar."
+                            return self._finish(result, "needs_user", message, "Verificação: falta uma informação sua para concluir.")
+                        if turn < max_steps:
+                            history.append(f"[passo {turn}] resposta final sem ação: {planned}")
+                            history.append(self._verification_nudge(verdict, result))
+                            self._emit("info", "Ainda não deu para confirmar", "A tela não mostrou o resultado; vou tentar mais uma vez antes de dizer que terminei.", {"goal_probability": verdict.goal_probability})
+                            continue
+                        return self._finish(
+                            result, "needs_user",
+                            "Não consegui confirmar que deu certo. Pode me dizer se ficou como você queria?",
+                            "Verificação automática não confirmou o resultado.",
+                        )
+                return self._finish(result, "done", planned, "Nenhuma ação foi necessária.")
 
             actions_before = self._timings["actions_ms"]
             done, error, any_open, stopped = self._execute_plan_with_flags(plan.actions, frame, result, mode, expected_cursor)
@@ -400,6 +665,8 @@ class Agent:
             if stopped or self._stopped():
                 return self._finish(result, "stopped", "Parei no meio do caminho.", "Você pediu para parar.")
             expected_cursor = self._current_expected_cursor
+            if mode == "live" and plan.actions:
+                executed_any = True
 
             history.append(
                 f"[passo {turn}] Ações: {'; '.join(labels)} | resultado: {'simulado' if mode == 'dry_run' else 'executado'}"
@@ -410,6 +677,41 @@ class Agent:
                 # Nothing actually moved, so the screen cannot confirm the plan. Show the first batch and stop.
                 say = plan.say if plan.done and plan.say else "Simulação do próximo passo: " + "; ".join(labels) + ". Nada foi mexido."
                 return self._finish(result, "done", say, "Plano simulado; nenhum clique real foi feito.")
+
+            # A batch that only opens an app or site is checked at once: the opened app is in front
+            # now, even if the planner has not noticed it yet. This also stops a confused planner from
+            # asking the person whether the app is installed when the screen already proves it opened.
+            open_only = bool(plan.actions) and all(a.get("type") == "open" for a in plan.actions)
+            if mode == "live" and self.verifier is not None and (plan.done or open_only):
+                settle = 0 if open_only else self.settings.settle_ms
+                if settle > 0:
+                    wait_started = time.perf_counter()
+                    self.stop_event.wait(settle / 1000.0)
+                    waited = (time.perf_counter() - wait_started) * 1000.0
+                    self._timings["settle_ms"] += waited
+                    step_record["settle_ms"] += waited
+                    if self._stopped():
+                        return self._finish(result, "stopped", "Parei no meio do caminho.", "Você pediu para parar.")
+                # An in-progress note ("Vou abrir o app...") is not evidence of the result. For an
+                # open-only batch the verifier judges the actual completion sentence and the screen.
+                proposed = self._completion_say(result, plan.say) if open_only else plan.say
+                verdict = self._verify_state(result, task, proposed=proposed, need_frame=not open_only)
+                if verdict is not None and verdict.answered:
+                    if self._goal_ok(verdict):
+                        message = self._verified_say(self._completion_say(result, plan.say), verdict)
+                        return self._finish(result, "done", message, "Ação confirmada pela verificação do resultado.")
+                    if self._needs_user_ok(verdict):
+                        message = plan.say if ("?" in (plan.say or "")) else "Preciso de uma informação sua para continuar."
+                        return self._finish(result, "needs_user", message, "Verificação: falta uma informação sua para concluir.")
+                    if turn < max_steps:
+                        history.append(self._verification_nudge(verdict, result))
+                        self._emit("info", "Ainda não deu para confirmar", "A tela não mostrou o resultado; vou tentar mais uma vez antes de dizer que terminei.", {"goal_probability": verdict.goal_probability})
+                        continue
+                    return self._finish(
+                        result, "needs_user",
+                        "Não consegui confirmar que deu certo. Pode me dizer se ficou como você queria?",
+                        "Verificação automática não confirmou o resultado.",
+                    )
 
             if plan.done:
                 say = plan.say or "Tarefa concluída."

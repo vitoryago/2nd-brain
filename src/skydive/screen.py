@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import PROJECT_ROOT, Settings
+from .fastpath import APP_ALIASES
 from .models import Frame
 
 
@@ -30,6 +31,9 @@ def _fold_app_name(value: str) -> str:
 
     decomposed = unicodedata.normalize("NFKD", value)
     return "".join(ch for ch in decomposed if ch.isalnum()).lower()
+
+
+_APP_ALIAS_BY_FOLD = {_fold_app_name(name): real for name, real in APP_ALIASES.items()}
 
 
 def frontmost_app_name() -> str:
@@ -440,7 +444,12 @@ class MacScreen:
         except Exception:
             pass
 
-    def open_target(self, target: str) -> None:
+    def frontmost(self) -> str:
+        """Name of the app currently in front, read from macOS without extra permissions."""
+
+        return frontmost_app_name()
+
+    def open_target(self, target: str) -> dict[str, Any]:
         is_url = target.lower().startswith(("http://", "https://"))
         before = "" if is_url else frontmost_app_name()
         command = ["/usr/bin/open", target] if is_url else ["/usr/bin/open", "-a", target]
@@ -449,33 +458,50 @@ class MacScreen:
         except subprocess.TimeoutExpired:
             raise PlanExecutionError("O app ou site demorou demais para abrir.") from None
         bundle = None
+        resolved = target
         if proc.returncode != 0 and not is_url:
-            # "open -a WhatsApp" fails when the bundle is named "WhatsApp 2.app". Try the real bundle.
-            bundle = resolve_app_bundle(target)
-            if bundle:
+            # The planner sometimes uses the person's word ("Calculadora") instead of the bundle name
+            # ("Calculator"). Try the known macOS name first, then a real installed bundle.
+            alias = _APP_ALIAS_BY_FOLD.get(_fold_app_name(target))
+            if alias and alias != target:
                 try:
-                    proc = subprocess.run(["/usr/bin/open", "-a", bundle], capture_output=True, text=True, timeout=10)
+                    proc = subprocess.run(["/usr/bin/open", "-a", alias], capture_output=True, text=True, timeout=10)
                 except subprocess.TimeoutExpired:
                     raise PlanExecutionError("O app demorou demais para abrir.") from None
+                if proc.returncode == 0:
+                    resolved = alias
+            if proc.returncode != 0:
+                # "open -a WhatsApp" fails when the bundle is named "WhatsApp 2.app". Try the real bundle.
+                bundle = resolve_app_bundle(alias or target) or resolve_app_bundle(target)
+                if bundle:
+                    try:
+                        proc = subprocess.run(["/usr/bin/open", "-a", bundle], capture_output=True, text=True, timeout=10)
+                    except subprocess.TimeoutExpired:
+                        raise PlanExecutionError("O app demorou demais para abrir.") from None
+                    if proc.returncode == 0:
+                        resolved = Path(bundle).stem
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout or "").strip().splitlines()
             message = detail[0] if detail else "o macOS não conseguiu abrir"
             kind = "site" if is_url else "aplicativo"
             raise PlanExecutionError(f"Não consegui abrir o {kind} “{target}”: {message}")
-        if not is_url:
-            # Do not let the planner observe the old front window while the opened app is still coming
-            # forward. Wait until macOS activates it (usually 0.3-1.2 s), then give its window a beat.
-            wanted = {_fold_app_name(target), _fold_app_name(Path(bundle).stem if bundle else target)}
-            wanted.discard("")
-            deadline = time.monotonic() + 2.6
-            while time.monotonic() < deadline:
-                front = frontmost_app_name()
-                folded = _fold_app_name(front)
-                matches = any(folded == item or item in folded or folded in item for item in wanted)
-                if front and matches and (front != before or bool(folded)):
-                    time.sleep(0.35)
-                    return
-                time.sleep(0.12)
+        if is_url:
+            return {"target": target, "opened": target, "frontmost": frontmost_app_name(), "matched": True, "bundle": ""}
+        # Do not let the planner observe the old front window while the opened app is still coming
+        # forward. Wait until macOS activates it (usually 0.3-1.2 s), then give its window a beat.
+        # If it never reaches the front, report a real failure instead of pretending it opened.
+        wanted = {_fold_app_name(resolved), _fold_app_name(target), _fold_app_name(Path(bundle).stem if bundle else resolved)}
+        wanted.discard("")
+        deadline = time.monotonic() + 2.6
+        while time.monotonic() < deadline:
+            front = frontmost_app_name()
+            folded = _fold_app_name(front)
+            matches = any(folded == item or item in folded or folded in item for item in wanted)
+            if front and matches:
+                time.sleep(0.35)
+                return {"target": target, "opened": resolved, "frontmost": front, "matched": True, "bundle": bundle or ""}
+            time.sleep(0.12)
+        raise PlanExecutionError(f"Abri “{target}”, mas ele não veio para a frente. Não consegui confirmar que está visível.")
 
 
 class FakeScreen:
@@ -499,6 +525,8 @@ class FakeScreen:
         self.elements = [dict(item) for item in (elements or [])]
         self.cursor_position = (100.0, 100.0)
         self.captures = 0
+        self.frontmost_app = "App de teste"
+        self.open_fails = False
 
     def doctor(self) -> dict[str, Any]:
         return {
@@ -545,5 +573,12 @@ class FakeScreen:
                 return {"ok": True, "id": int(element_id), "role": str(item.get("role", "")), "name": str(item.get("name", "")), "ms": 1.0}
         raise PlanExecutionError("elemento não encontrado na lista atual")
 
-    def open_target(self, target: str) -> None:
+    def frontmost(self) -> str:
+        return self.frontmost_app
+
+    def open_target(self, target: str) -> dict[str, Any]:
+        if self.open_fails:
+            raise PlanExecutionError(f"Não consegui abrir o aplicativo “{target}”.")
         self.opened.append(target)
+        self.frontmost_app = target
+        return {"target": target, "frontmost": target, "matched": True, "bundle": ""}

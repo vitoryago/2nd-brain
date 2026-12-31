@@ -36,7 +36,8 @@ flowchart TD
 | `src/skydive/fastpath.py` | Reconhecer comandos instantâneos em português e inglês e descrevê-los em linguagem simples. |
 | `src/skydive/safety.py` | Validar o JSON do modelo, resolver ids de elementos, limitar coordenadas e ações, detectar risco por palavra da tarefa, por atalho e pelo rótulo real do botão pressionado. |
 | `src/skydive/models.py` | Tipos de dados (`Plan`, `Frame`, `AgentResult`). |
-| `src/skydive/config.py` | Configuração por variáveis de ambiente, padrões por provedor (`PROVIDER_SPECS`) e modo de takeover (`SKYDIVE_TAKEOVER`). |
+| `src/skydive/config.py` | Configuração por variáveis de ambiente, padrões por provedor (`PROVIDER_SPECS`), modo de takeover (`SKYDIVE_TAKEOVER`) e controles do verificador (`SKYDIVE_VERIFIER*`). |
+| `src/skydive/verifier.py` | Verificador de resultado com modelos de decisão do OpenRouter (Jev 1.16, reserva Google Gemini Decision 2): perguntas `noul`, probabilidades e estado observado. |
 | `src/skydive/planner.py` | Prompt do sistema, adaptadores OpenRouter/OpenAI (chat completions) e Anthropic (Messages API), fábrica `build_planner`, fallback e planejadores de demonstração/teste. |
 | `src/skydive/screen.py` | Ajudante nativo, leitura e ações por Acessibilidade, captura de tela, conversão de coordenadas, `open`, e uma tela falsa para testes offline. |
 | `src/skydive/agent.py` | Laço observar → planejar → confirmar → agir → verificar; takeover; parada; eventos e tempos. |
@@ -47,7 +48,7 @@ flowchart TD
 | `tests/SkydiveTestLab.swift` | Janela flutuante de teste que registra cliques, texto, Enter e rolagem em um arquivo temporário. |
 | `app/Sources/*.swift` | Aplicativo nativo de Mac: painel flutuante, captura de voz em fluxo (`gpt-live-transcribe`), conversa, contexto limitado, fala e cliente do motor local. |
 | `scripts/build_app.sh` | Compila `app/Sources/*.swift` em `app/Skydive.app` (assinatura local ad-hoc, sem dependências). |
-| `tests/` | 213 testes automáticos com `pytest`, sem rede e sem chave; inclui `fixtures/loja.html` para ler uma página local no Chrome. |
+| `tests/` | 237 testes automáticos com `pytest`, sem rede e sem chave; inclui `fixtures/loja.html` para ler uma página local no Chrome. |
 
 ## O laço do agente
 
@@ -154,6 +155,28 @@ flowchart LR
 - **Abrir aplicativos**: o atalho local entende frases naturais (“abre pra mim o chatGPT, o aplicativo”, “abre o chatgpt no meu computador”). O `open_target` espera o app aberto vir para a frente (até 2,6 s, conferindo por `lsappinfo`) antes de o planejador olhar a tela de novo. Se `open -a Nome` falha porque o pacote tem sufixo (`WhatsApp 2.app`), ele procura o `.app` por nome normalizado. O prompt também proíbe trocar o app por um site.
 - **Takeover**: no motor puro, `SKYDIVE_TAKEOVER=active` (padrão) pausa só quando o ponteiro está em movimento na checagem; `move` restaura a regra antiga; `off` desliga. O app de voz abre o próprio motor com `off`, e a trava de confirmação continua igual.
 
+## Verificação probabilística do resultado
+
+```mermaid
+flowchart LR
+    A[Ação executada] --> O[Observação: app em primeiro plano, janela e controles]
+    O --> V[API de Decisões do OpenRouter: Jev 1.16]
+    V -->|falhou ou recusou| G[Google Gemini Decision 2]
+    V --> P{Chance de cumprido >= 80%?}
+    G --> P
+    P -->|sim| D[done + confiança na resposta]
+    P -->|não, e falta informação sua| U[needs_user com a pergunta]
+    P -->|não, e dá para agir| N[Devolve evidência ao planejador e tenta de novo]
+```
+
+- **Três perguntas `noul` numa chamada**: `goal_achieved` (o pedido foi realmente cumprido, olhando a observação atual?), `needs_user_input` (alguma informação que só a pessoa tem é realmente necessária agora?) e `requires_action` (o pedido é para operar o computador ou é uma pergunta geral?). O verificador devolve probabilidades de 0 a 1, não texto; o limite padrão para aceitar é `SKYDIVE_VERIFY_THRESHOLD=0.80`.
+- **O que vai no estado**: o pedido original, as ações que o agente diz ter executado e a observação lida agora (app em primeiro plano via `lsappinfo`, janela e controles pela Acessibilidade; uma foto atual só quando o passo não tem controles úteis). Os casos de sucesso e falha do teste de 31/12 mostraram que a observação é decisiva: com “ChatGPT em primeiro plano” o Jev deu 0,98 a 0,99; com o Chrome na frente e o mesmo relato de ação, 0,04 a 0,08.
+- **Abrir um app**: o `open_target` agora devolve a evidência (qual app veio para a frente) e lança erro se o app não chegar à frente em 2,6 s. Para um lote que só abre apps ou sites, a conferência acontece imediatamente, sem esperar o planejador nem a pausa de 900 ms; se a probabilidade passar do limite, a tarefa termina com uma frase curta e a confiança. Se não passar, a evidência volta ao planejador em vez de ele perguntar “o app está instalado?”.
+- **Perguntas**: quando o planejador devolve uma pergunta sem ações, o verificador decide. Se o objetivo já está confirmado, a pergunta é descartada e sai uma confirmação curta. Se o objetivo não está confirmado e não falta informação sua, o planejador é avisado de que não deve perguntar e tenta agir; se realmente falta uma informação que só você tem, a pergunta chega normalmente. Respostas de conversa sem ação só são aceitas sem essa checagem quando o verificador entende que não era um pedido de ação.
+- **Acessibilidade atrasada após troca de app**: o ajudante lê o app em primeiro plano pelo `NSWorkspace`, que pode ficar alguns instantes (mais de 560 ms na medição local) com o app anterior logo depois de abrir um app. Por isso a observação usa o `lsappinfo` (ao vivo) como verdade para o app em primeiro plano e descarta a lista de controles quando ela ainda é do app antigo. Em tarefas que não são só abrir app, uma foto nova é capturada para o verificador julgar o resultado visual.
+- **Custo e falha**: cada checagem custa cerca de US$ 0,000007 com Jev e US$ 0,000017 com Gemini Decision 2 (medição local de 31/12). Se o modelo principal falhar, recusar ou vier sem probabilidade, o reserva é consultado; se nenhum responder, a tarefa segue o fluxo antigo e fica sem `confidence`. O verificador não é uma trava de segurança: a confirmação de ações de risco continua no código e antes da execução.
+- **Nomes de apps em português**: se `open -a` falha com um nome que o usuário fala em português (por exemplo “Calculadora”), o `open_target` procura o alias conhecido (`Calculator`) e depois um `.app` instalado pelo nome normalizado.
+
 ## Estrutura de pastas
 
 ```text
@@ -202,6 +225,8 @@ skydive/
 │   ├── test_fastpath.py
 │   ├── test_open_app.py
 │   ├── test_planner.py
+│   ├── test_verifier.py
+│   ├── test_verifier_agent.py
 │   ├── test_safety.py
 │   └── test_server.py
 └── docs/

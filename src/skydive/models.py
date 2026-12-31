@@ -61,6 +61,8 @@ class AgentResult:
     error: str = ""
     pending_reason: str = ""
     timings: dict[str, Any] = field(default_factory=dict)
+    confidence: float | None = None
+    verification: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -76,4 +78,6 @@ class AgentResult:
             "error": self.error,
             "pending_reason": self.pending_reason,
             "timings": self.timings,
+            "confidence": self.confidence,
+            "verification": self.verification,
         }

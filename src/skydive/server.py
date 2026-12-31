@@ -56,6 +56,8 @@ class TaskState:
     source: str = ""
     model: str = ""
     steps: int = 0
+    confidence: float | None = None
+    verification: dict[str, Any] = field(default_factory=dict)
     result: dict[str, Any] | None = None
     frame: bytes | None = None
     frame_version: int = 0
@@ -133,6 +135,8 @@ class TaskManager:
                 "source": task.source,
                 "model": task.model,
                 "steps": task.steps,
+                "confidence": task.confidence,
+                "verification": dict(task.verification),
                 "result": task.result,
                 "frame_version": task.frame_version,
                 "frame_url": f"/api/tasks/{task.id}/frame" if task.frame else None,
@@ -259,6 +263,8 @@ class TaskManager:
                 task.source = result.source
                 task.model = result.model
                 task.steps = result.steps
+                task.confidence = result.confidence
+                task.verification = dict(result.verification)
                 task.actions = list(result.actions)
                 # `say`, the final events and `result` are already in the event stream.
         except Exception as exc:  # keep the server alive, show a plain error to the client

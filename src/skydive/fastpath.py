@@ -278,8 +278,14 @@ def match_fast(task: str) -> Plan | None:
     #    "abre o chatgpt no meu computador", "abrir o aplicativo Slack".
     polite = r"^(abra|abre|abrir|open|inicie|iniciar|lance|lancar|comece|comecar)\s+(?:para mim|pra mim|para eu)\s+"
     place = r",?\s+(?:aqui\s+)?(?:no|do)\s+meu\s+(?:computador|mac|pc|notebook)\s*$"
+    # Trailing courtesy words are common in speech: "abre o chat gpt pra mim, por favor".
+    courtesy = r",?\s+(?:(?:pra|para)\s+mim|por\s+favor|pfv|por\s+gentileza|a[ií]|hein|ok)\s*$"
     marker = r",?\s+(?:o\s+|a\s+|the\s+)?(?:aplicativo|app|programa)(?:\s+de\s+verdade)?\s*$"
     openable = re.sub(place, "", re.sub(polite, r"\1 ", folded_full, flags=re.IGNORECASE)).strip(" ,")
+    previous = None
+    while previous != openable:
+        previous = openable
+        openable = re.sub(courtesy, "", openable, flags=re.IGNORECASE).strip(" ,")
     trailing_app = bool(re.search(marker, openable, flags=re.IGNORECASE))
     if trailing_app:
         openable = re.sub(marker, "", openable, flags=re.IGNORECASE).strip(" ,")

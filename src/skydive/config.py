@@ -54,6 +54,10 @@ DEFAULT_FALLBACK_MODEL = PROVIDER_SPECS[DEFAULT_PROVIDER].fallback_model
 DEFAULT_API_BASE = PROVIDER_SPECS[DEFAULT_PROVIDER].api_base
 DEFAULT_MAX_STEPS = 12
 DEFAULT_MAX_ACTIONS = 4
+DEFAULT_VERIFIER_MODEL = "typesafe/jev-1.16"
+DEFAULT_VERIFIER_FALLBACK = "google/gemini-decision-2"
+DEFAULT_VERIFIER_API_BASE = "https://openrouter.ai/api/v1"
+DEFAULT_VERIFY_THRESHOLD = 0.80
 
 
 def provider_spec(name: str | None) -> ProviderSpec:
@@ -105,6 +109,17 @@ def _takeover_mode(raw: str | None) -> str:
     return "active"
 
 
+def _verifier_mode(raw: str | None) -> str:
+    """auto: use the decision model when an OpenRouter key is available. on: require it. off: never."""
+
+    value = (raw or "auto").strip().lower()
+    if value in {"off", "none", "0", "false", "nao", "não", "disabled"}:
+        return "off"
+    if value in {"on", "yes", "1", "true", "ligado"}:
+        return "on"
+    return "auto"
+
+
 @dataclass(frozen=True)
 class Settings:
     provider: str = DEFAULT_PROVIDER
@@ -125,6 +140,12 @@ class Settings:
     routing: str = "throughput"
     ax_mode: str = "auto"
     takeover: str = "active"
+    verifier: str = "auto"
+    verifier_model: str = DEFAULT_VERIFIER_MODEL
+    verifier_fallback: str = DEFAULT_VERIFIER_FALLBACK
+    verifier_api_base: str = DEFAULT_VERIFIER_API_BASE
+    verifier_timeout: float = 4.0
+    verify_threshold: float = DEFAULT_VERIFY_THRESHOLD
     server_host: str = "127.0.0.1"
     server_port: int = 8787
 
@@ -155,6 +176,14 @@ class Settings:
             routing=os.environ.get("SKYDIVE_ROUTING", "throughput").strip() or "throughput",
             ax_mode=_ax_mode(os.environ.get("SKYDIVE_AX", "auto")),
             takeover=_takeover_mode(os.environ.get("SKYDIVE_TAKEOVER")),
+            verifier=_verifier_mode(os.environ.get("SKYDIVE_VERIFIER")),
+            verifier_model=os.environ.get("SKYDIVE_VERIFIER_MODEL", "").strip() or DEFAULT_VERIFIER_MODEL,
+            verifier_fallback=(
+                os.environ["SKYDIVE_VERIFIER_FALLBACK"].strip()
+                if "SKYDIVE_VERIFIER_FALLBACK" in os.environ else DEFAULT_VERIFIER_FALLBACK
+            ),
+            verifier_timeout=_env_float("SKYDIVE_VERIFIER_TIMEOUT", 4.0, 1.0, 20.0),
+            verify_threshold=_env_float("SKYDIVE_VERIFY_THRESHOLD", DEFAULT_VERIFY_THRESHOLD, 0.5, 0.99),
             server_host=os.environ.get("SKYDIVE_HOST", "127.0.0.1").strip() or "127.0.0.1",
             server_port=_env_int("SKYDIVE_PORT", 8787, 1, 65535),
         )

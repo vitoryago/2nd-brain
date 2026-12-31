@@ -82,7 +82,8 @@ Exemplo reduzido de uma tarefa ao vivo concluída:
     {"type": "start", "message": "Tarefa recebida", "detail": "...", "elapsed_ms": 0.1},
     {"type": "plan", "message": "Plano do modelo", "detail": "...", "elapsed_ms": 1870.2, "data": {"source": "model", "step": 1, "actions": 2}},
     {"type": "action", "message": "Ação executada", "detail": "Clicar com o botão esquerdo 1x em (615, 329)", "elapsed_ms": 1910.1, "data": {"type": "click", "ms": 51.0}},
-    {"type": "say", "message": "Skydive", "detail": "O campo de texto já contém exatamente 'Servidor ao vivo', tarefa concluída.", "elapsed_ms": 5220.0},
+    {"type": "verification", "message": "Conferi o resultado", "detail": "97% de chance de estar concluído; 1% de precisar de informação sua; 100% de pedir ação no computador", "elapsed_ms": 5220.0, "data": {"goal_probability": 0.97, "needs_user_probability": 0.01, "requires_action_probability": 1.0, "goal_achieved": true, "needs_user": false, "model": "typesafe/jev-1.16-20261216"}},
+    {"type": "say", "message": "Skydive", "detail": "O campo de texto já contém exatamente 'Servidor ao vivo' (97% de confiança).", "elapsed_ms": 5220.0},
     {"type": "result", "message": "Concluído", "detail": "Nenhuma ação foi necessária.", "elapsed_ms": 5281.0}
   ],
   "actions": [
@@ -94,11 +95,18 @@ Exemplo reduzido de uma tarefa ao vivo concluída:
   "timings": {
     "total_ms": 1920.4, "capture_ms": 0.0, "ax_ms": 41.2, "planner_ms": 1320.5,
     "actions_ms": 78.0, "settle_ms": 280.0, "elements_steps": 2,
-    "model_calls": 2, "fast_path": false,
+    "model_calls": 2, "fast_path": false, "verifier_ms": 238.0, "verifier_calls": 1,
     "steps": [
       {"step": 1, "source": "elements", "capture_ms": 0.0, "ax_ms": 38.0, "planner_ms": 690.1, "actions_ms": 78.0, "settle_ms": 280.0},
       {"step": 2, "source": "elements", "capture_ms": 0.0, "ax_ms": 3.2, "planner_ms": 630.4, "actions_ms": 0.0, "settle_ms": 0.0}
     ]
+  },
+  "confidence": 0.97,
+  "verification": {
+    "answered": true, "goal_probability": 0.97, "needs_user_probability": 0.01,
+    "requires_action_probability": 1.0, "threshold": 0.8, "goal_achieved": true,
+    "needs_user": false, "requires_action": true, "model": "typesafe/jev-1.16-20261216",
+    "latency_ms": 238.0, "cost": 0.0000074, "error": "", "source": "decision_model"
   },
   "source": "model",
   "model": "qwen/qwen4-35b-a3b",
@@ -107,6 +115,8 @@ Exemplo reduzido de uma tarefa ao vivo concluída:
   "frame_url": "/api/tasks/e97a4e83afc3/frame"
 }
 ```
+
+`confidence` é a probabilidade (0 a 1) de o pedido ter sido cumprido, medida pelo modelo de decisão depois das ações; fica `null` quando não houve verificação (simulação, conversa sem ação, verificador desligado ou indisponível). `verification` traz as três probabilidades (`goal_probability`, `needs_user_probability`, `requires_action_probability`), o limite usado, o modelo, a latência e o custo estimado. O `verification_ms`/`verifier_calls` em `timings` mostram quanto custou a checagem. Quando o verificador responde que o objetivo já está cumprido (acima do limite, 0,80 por padrão), uma pergunta redundante do planejador é descartada e o texto final pode trazer a confiança entre parênteses; quando não está cumprido e não falta informação sua, o agente devolve a evidência ao planejador em vez de perguntar. A checagem é opcional (`SKYDIVE_VERIFIER=off` desliga) e nunca substitui a confirmação de ações de risco.
 
 Os nomes e exemplos acima são ilustrativos; valores exatos variam por execução. Neste exemplo o passo foi resolvido pela Acessibilidade, sem foto: `actions` teria algo como `{"type": "ax_press", "id": 6, "role": "Button", "label": "Clique aqui", "status": "done"}` e o evento `plan` viria com `"via": "elements"`. Quando o passo usa a foto, `timings.elements_steps` fica em 0, `ax_ms` fica em 0, `capture_ms` sobe e cada entrada de `timings.steps` tem `"source": "vision"` com `ax_ms: 0.0`. Os totais são a soma dos passos: `ax_ms` é o tempo lendo a Acessibilidade, `capture_ms` o da foto, `planner_ms` o das chamadas ao modelo, `actions_ms` o das ações e `settle_ms` o das pausas.
 
@@ -126,7 +136,7 @@ Estados possíveis:
 | `max_steps` | Limite de passos atingido sem `done`. | sim |
 | `error` | Falha de rede, modelo, permissão ou ação. `error` descreve. | sim |
 
-Tipos de evento: `start`, `plan`, `action`, `confirmation`, `say`, `result`, `takeover`, `info`, `error`.
+Tipos de evento: `start`, `plan`, `action`, `verification`, `confirmation`, `say`, `result`, `takeover`, `info`, `error`.
 
 ### `POST /api/tasks/{id}/confirm`
 
