@@ -14,7 +14,8 @@ from . import __version__
 from .agent import Agent, status_title
 from .config import PROVIDER_SPECS, Settings, api_key
 from .planner import FakePlanner, build_planner
-from .screen import FakeScreen, MacScreen, NativeBridge, ScreenError, build_native
+from .screen import FakeScreen, ScreenError
+from .screen_factory import build_screen
 
 USE_COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
 COLORS = {
@@ -70,33 +71,45 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         "api_key_env": settings.api_key_env, "api_key_present": bool(api_key(settings.api_key_env)),
     }
     problems: list[str] = []
+    backend = "macos" if sys.platform == "darwin" else ("linux" if sys.platform.startswith("linux") else "windows")
+    report["backend"] = backend
+    screen = None
     try:
-        build_native()
-        bridge = NativeBridge()
-        try:
-            info = bridge.doctor()
-        finally:
-            bridge.close()
-        report["permissions"] = {
-            "screen_capture": bool(info.get("screen_capture")),
-            "accessibility": bool(info.get("accessibility")),
-            "post_events": bool(info.get("post_events")),
-            "listen_events": bool(info.get("listen_events")),
-            "accessibility_trusted": bool(info.get("accessibility")),
-        }
+        screen = build_screen(settings)
+        info = screen.doctor()
+        backend = str(info.get("backend") or backend)
+        report["backend"] = backend
+        if backend == "macos":
+            report["permissions"] = {
+                "screen_capture": bool(info.get("screen_capture")),
+                "accessibility": bool(info.get("accessibility")),
+                "post_events": bool(info.get("post_events")),
+                "listen_events": bool(info.get("listen_events")),
+                "accessibility_trusted": bool(info.get("accessibility")),
+            }
+            if not info.get("screen_capture"):
+                problems.append("Ver a tela: ligue Gravação de Tela para o Terminal (ou app onde o Bro roda).")
+            if not info.get("accessibility") or not info.get("post_events"):
+                problems.append("Controlar o computador: ligue Acessibilidade para o Terminal (ou app onde o Bro roda).")
+            if not info.get("listen_events"):
+                problems.append("Teclado e mouse: ligue Monitoramento de Entrada para o Terminal.")
+        else:
+            report["permissions"] = {
+                "screen_capture": True, "accessibility": True, "post_events": True, "listen_events": False,
+            }
         report["screen"] = {
             "width": info.get("screen_width"), "height": info.get("screen_height"),
             "display_count": info.get("display_count"),
         }
-        if not info.get("screen_capture"):
-            problems.append("Ver a tela: ligue Gravação de Tela para o Terminal (ou app onde o Bro roda).")
-        if not info.get("accessibility") or not info.get("post_events"):
-            problems.append("Controlar o computador: ligue Acessibilidade para o Terminal (ou app onde o Bro roda).")
-        if not info.get("listen_events"):
-            problems.append("Teclado e mouse: ligue Monitoramento de Entrada para o Terminal.")
     except ScreenError as exc:
         report["permissions"] = {}
         problems.append(str(exc))
+    finally:
+        if screen is not None:
+            try:
+                screen.close()
+            except Exception:
+                pass
     report["ok"] = not problems
     report["problems"] = problems
     if args.json:
@@ -106,12 +119,18 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print(paint("bold", f"Bro Open Source {__version__} · diagnóstico"))
     print()
     permissions = report.get("permissions", {})
-    labels = [
-        ("screen_capture", "Ver a tela (Gravação de Tela)"),
-        ("accessibility", "Controlar o computador (Acessibilidade)"),
-        ("post_events", "Enviar cliques e teclas (Acessibilidade)"),
-        ("listen_events", "Ler teclado e mouse (Monitoramento de Entrada)"),
-    ]
+    if backend == "macos":
+        labels = [
+            ("screen_capture", "Ver a tela (Gravação de Tela)"),
+            ("accessibility", "Controlar o computador (Acessibilidade)"),
+            ("post_events", "Enviar cliques e teclas (Acessibilidade)"),
+            ("listen_events", "Ler teclado e mouse (Monitoramento de Entrada)"),
+        ]
+    else:
+        labels = [
+            ("screen_capture", "Ver a tela"),
+            ("accessibility", "Controlar o computador (cliques e teclado)"),
+        ]
     for key, label in labels:
         ok = bool(permissions.get(key))
         mark = paint("green", "✓") if ok else paint("red", "✗")
@@ -184,11 +203,11 @@ def cmd_run(args: argparse.Namespace) -> int:
             print_event(event)
 
     if args.fake:
-        screen: MacScreen | FakeScreen = FakeScreen(settings)
+        screen: Any = FakeScreen(settings)
         planner: Any = FakePlanner()
     else:
         try:
-            screen = MacScreen(settings)
+            screen = build_screen(settings)
         except ScreenError as exc:
             print(paint("red", f"Erro: {exc}"), file=sys.stderr)
             return 1
