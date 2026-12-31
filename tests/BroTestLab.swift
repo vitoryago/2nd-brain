@@ -1,8 +1,8 @@
-// Vigia Test Lab: a small floating window used ONLY for live self-tests.
+// Bro Test Lab: a small floating window used ONLY for live self-tests.
 // It logs clicks, typing, Return and scrolling to a temporary file so a test can
 // verify that real synthetic input reached a real app. It touches no user data.
 //
-// swiftc -O tests/VigiaTestLab.swift -o bin/vigia-test-lab -framework AppKit
+// swiftc -O tests/BroTestLab.swift -o bin/bro-test-lab -framework AppKit
 
 import AppKit
 import Foundation
@@ -30,14 +30,14 @@ final class LabDelegate: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
     var scrollView: NSScrollView!
     var clickCount = 0
     var lastScrollY: CGFloat = -1
-    let logPath = ProcessInfo.processInfo.environment["VIGIA_TEST_LOG"] ?? "/tmp/vigia-test-lab.log"
+    let logPath = ProcessInfo.processInfo.environment["BRO_TEST_LOG"] ?? "/tmp/bro-test-lab.log"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         try? "".write(toFile: logPath, atomically: true, encoding: .utf8)
         logLine("start", to: logPath)
         let frame = NSRect(x: 0, y: 0, width: 860, height: 620)
         window = NSWindow(contentRect: frame, styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "Vigia Test Lab"
+        window.title = "Bro Test Lab"
         window.isReleasedWhenClosed = false
         window.level = .floating
         window.center()
@@ -46,7 +46,7 @@ final class LabDelegate: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
         content.layer?.backgroundColor = NSColor(calibratedRed: 0.055, green: 0.09, blue: 0.16, alpha: 1.0).cgColor
         window.contentView = content
 
-        let title = NSTextField(labelWithString: "Vigia Test Lab")
+        let title = NSTextField(labelWithString: "Bro Test Lab")
         title.frame = NSRect(x: 40, y: 538, width: 780, height: 44)
         title.font = NSFont.systemFont(ofSize: 32, weight: .bold)
         title.textColor = .white
@@ -146,7 +146,7 @@ final class LabDelegate: NSObject, NSApplicationDelegate, NSTextFieldDelegate {
         window.makeFirstResponder(window)
         // Live self-tests can ask the lab to keep itself in front. The regular OpenBot window may
         // interrupt with a notification; without this the model would act on whatever app is front.
-        if ProcessInfo.processInfo.environment["VIGIA_TEST_STAY_FRONT"] == "1" {
+        if ProcessInfo.processInfo.environment["BRO_TEST_STAY_FRONT"] == "1" {
             Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { _ in
                 if NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
                     NSApp.activate(ignoringOtherApps: true)

@@ -89,8 +89,8 @@ class PlanExecutionError(RuntimeError):
 
 
 def native_paths() -> tuple[Path, Path]:
-    source = PROJECT_ROOT / "native" / "VigiaNative.swift"
-    binary = Path(os.environ.get("VIGIA_NATIVE", str(PROJECT_ROOT / "bin" / "vigia-native")))
+    source = PROJECT_ROOT / "native" / "BroNative.swift"
+    binary = Path(os.environ.get("BRO_NATIVE", str(PROJECT_ROOT / "bin" / "bro-native")))
     return source, binary
 
 
@@ -101,7 +101,7 @@ def build_native(force: bool = False) -> Path:
     if not force and binary.exists() and (not source.exists() or binary.stat().st_mtime >= source.stat().st_mtime):
         return binary
     if not source.exists():
-        found = shutil.which("vigia-native")
+        found = shutil.which("bro-native")
         if found:
             return Path(found)
         raise ScreenError("O ajudante nativo não foi encontrado. Rode: make build-native")
@@ -315,7 +315,7 @@ class MacScreen:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.native = NativeBridge()
-        self._temp = tempfile.TemporaryDirectory(prefix="vigia-")
+        self._temp = tempfile.TemporaryDirectory(prefix="bro-")
         self._temp_dir = Path(self._temp.name)
         self._screen_cache: tuple[float, float] | None = None
 
@@ -378,7 +378,7 @@ class MacScreen:
             )
             if proc.returncode != 0 or not raw_path.exists() or raw_path.stat().st_size == 0:
                 raise ScreenError(
-                    "Não consegui ver a tela. Dê permissão de Gravação de Tela para o app onde o Vigia roda "
+                    "Não consegui ver a tela. Dê permissão de Gravação de Tela para o app onde o Bro roda "
                     "(Terminal, iTerm ou OpenBot) em Ajustes do Sistema > Privacidade e Segurança."
                 )
             proc = subprocess.run(

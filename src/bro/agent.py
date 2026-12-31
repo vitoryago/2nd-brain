@@ -1,4 +1,4 @@
-"""The Vigia loop: observe, plan, confirm if needed, act, verify."""
+"""The Bro loop: observe, plan, confirm if needed, act, verify."""
 
 from __future__ import annotations
 
@@ -338,7 +338,7 @@ class Agent:
         result.status = status
         result.say = say
         if emit_say and say:
-            self._emit("say", "Vigia", say)
+            self._emit("say", "Bro", say)
         title = status_title(status, result.mode)
         self._emit("result", title, detail or say, {"status": status})
         self._finalize(result)

@@ -21,7 +21,7 @@ MAX_ACTIONS_HARD_CAP = 8
 
 
 class PlanError(ValueError):
-    """The model's answer was not a valid Vigia plan."""
+    """The model's answer was not a valid Bro plan."""
 
 
 # Tasks that touch money, publication, deletion, credentials or installation

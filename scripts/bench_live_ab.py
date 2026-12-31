@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare the previous slow behaviour with the current one on the same live task.
 
-Launches the floating Vigia Test Lab, runs real model tasks in two modes
+Launches the floating Bro Test Lab, runs real model tasks in two modes
 alternating (3 rounds each by default), checks the typed text in the lab's own
 log, and reports median, worst round and successes.
 
@@ -31,15 +31,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from vigia.agent import Agent  # noqa: E402
-from vigia.config import Settings  # noqa: E402
-from vigia.planner import OpenRouterPlanner  # noqa: E402
-from vigia.screen import MacScreen  # noqa: E402
+from bro.agent import Agent  # noqa: E402
+from bro.config import Settings  # noqa: E402
+from bro.planner import OpenRouterPlanner  # noqa: E402
+from bro.screen import MacScreen  # noqa: E402
 
 
 def compile_lab() -> Path:
-    binary = ROOT / "bin" / "vigia-test-lab"
-    source = ROOT / "tests" / "VigiaTestLab.swift"
+    binary = ROOT / "bin" / "bro-test-lab"
+    source = ROOT / "tests" / "BroTestLab.swift"
     if not binary.exists() or binary.stat().st_mtime < source.stat().st_mtime:
         binary.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
@@ -93,9 +93,9 @@ def main() -> int:
     )
 
     binary = compile_lab()
-    work = Path(tempfile.mkdtemp(prefix="vigia-ab-"))
+    work = Path(tempfile.mkdtemp(prefix="bro-ab-"))
     log_path = work / "lab.log"
-    lab_env = {**os.environ, "VIGIA_TEST_LOG": str(log_path), "VIGIA_TEST_STAY_FRONT": "1"}
+    lab_env = {**os.environ, "BRO_TEST_LOG": str(log_path), "BRO_TEST_STAY_FRONT": "1"}
     lab = subprocess.Popen([str(binary)], env=lab_env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     rows: list[dict] = []
     try:
@@ -114,7 +114,7 @@ def main() -> int:
         # Alternate modes so machine load and provider drift affect both sides alike.
         order = ["legado" if index % 2 == 0 else "novo" for index in range(rounds * 2)]
         for index, mode in enumerate(order, start=1):
-            phrase = f"vigia {index}"
+            phrase = f"bro {index}"
             task = f"Clique no campo de texto, pressione cmd+a e digite exatamente: {phrase}"
             screen = MacScreen(settings)
             legacy = mode == "legado"

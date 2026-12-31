@@ -1,4 +1,4 @@
-"""Local HTTP API and web console for Vigia.
+"""Local HTTP API and web console for Bro.
 
 Listens on 127.0.0.1 by default. One desktop task runs at a time; other solutions can
 use the same JSON API to give their own apps eyes and hands.
@@ -93,7 +93,7 @@ class TaskManager:
             active = self._active_id if self._active_id and self.tasks[self._active_id].status not in TERMINAL_STATUSES else None
         return {
             "ok": bool(backend.get("ok")),
-            "name": "Vigia Open Source",
+            "name": "Bro Open Source",
             "version": __version__,
             "platform": platform.system().lower(),
             "fake": self.fake,
@@ -206,7 +206,7 @@ class TaskManager:
             while len(self.order) > 30:
                 old = self.order.pop(0)
                 self.tasks.pop(old, None)
-            thread = threading.Thread(target=self._run, args=(task,), name=f"vigia-task-{task_id}", daemon=True)
+            thread = threading.Thread(target=self._run, args=(task,), name=f"bro-task-{task_id}", daemon=True)
             task.thread = thread
             thread.start()
             return self._snapshot(task)
@@ -305,7 +305,7 @@ class TaskManager:
         return self._snapshot(task)
 
 
-class VigiaHTTPServer(ThreadingHTTPServer):
+class BroHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
@@ -313,11 +313,11 @@ class VigiaHTTPServer(ThreadingHTTPServer):
         self.manager = manager
         self.quiet = quiet
         self.ui_html = (Path(__file__).with_name("ui.html")).read_bytes()
-        super().__init__(address, VigiaHandler)
+        super().__init__(address, BroHandler)
 
 
-class VigiaHandler(BaseHTTPRequestHandler):
-    server: VigiaHTTPServer
+class BroHandler(BaseHTTPRequestHandler):
+    server: BroHTTPServer
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -424,7 +424,7 @@ class VigiaHandler(BaseHTTPRequestHandler):
             pass
 
 
-def make_server(manager: TaskManager, host: str | None = None, port: int | None = None, quiet: bool = True) -> VigiaHTTPServer:
+def make_server(manager: TaskManager, host: str | None = None, port: int | None = None, quiet: bool = True) -> BroHTTPServer:
     bind_host = host or manager.settings.server_host
     bind_port = manager.settings.server_port if port is None else port
-    return VigiaHTTPServer((bind_host, int(bind_port)), manager, quiet=quiet)
+    return BroHTTPServer((bind_host, int(bind_port)), manager, quiet=quiet)

@@ -8,7 +8,7 @@ build/
 dist/
 .ruff_cache/
 
-# Native helper built from native/VigiaNative.swift
+# Native helper built from native/BroNative.swift
 bin/
 
 # Local config and captures
@@ -26,5 +26,5 @@ screenshots/
 .DS_Store
 
 # Built macOS app bundle (compiled by scripts/build_app.sh)
-app/Vigia.app/
+app/Bro.app/
 app/Resources/AppIcon.icns

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "vigia", *args],
+        [sys.executable, "-m", "bro", *args],
         cwd=ROOT, capture_output=True, text=True, timeout=25,
         env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src")},
     )
@@ -18,7 +18,7 @@ def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
 
 def test_version_and_help():
     version = run_cli("version")
-    assert version.returncode == 0 and version.stdout.strip() == "Vigia Open Source 0.1.0"
+    assert version.returncode == 0 and version.stdout.strip() == "Bro Open Source 0.1.0"
     helped = run_cli("--help")
     assert helped.returncode == 0
     for command in ("run", "serve", "doctor", "demo"):
@@ -63,9 +63,9 @@ def test_provider_option_is_listed_and_unknown_env_provider_is_a_clean_error():
     for command in ("run", "serve", "doctor"):
         helped = run_cli(command, "--help")
         assert helped.returncode == 0 and "--provider" in helped.stdout, command
-    env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "VIGIA_PROVIDER": "antropic"}
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "BRO_PROVIDER": "antropic"}
     result = subprocess.run(
-        [sys.executable, "-m", "vigia", "run", "role para baixo", "--json"],
+        [sys.executable, "-m", "bro", "run", "role para baixo", "--json"],
         cwd=ROOT, capture_output=True, text=True, timeout=25, env=env,
     )
     assert result.returncode == 2

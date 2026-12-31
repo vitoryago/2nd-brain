@@ -2,7 +2,7 @@
 
 Tudo aqui foi medido em **30/12/2026** numa única máquina: **Apple M4 Pro, 48 GB de RAM, macOS 26.7.3**, tela principal de **1512 × 982 pontos**, saída de vídeo em Retina (captura de 3024 × 1964 reduzida para 1280 × 831). As chamadas ao modelo usaram OpenRouter com `provider.sort = "throughput"`. Não controlamos a carga dos provedores nem a rede; os tempos variam.
 
-Nota de nome: até 31/12/2026 o projeto se chamava Skydive. As medições antigas mantêm o texto que foi digitado nos testes e as referências ao produto da OpenAI. São medições do nosso protótipo, não um ranking contra o Skydive da OpenAI nem contra Freefall, Opensky ou DeskDive. Não rodamos a mesma bateria nesses projetos.
+Nota de nome: até 31/12/2026 o projeto se chamou Skydive e, por algumas horas, Vigia. As medições antigas mantêm o texto que foi digitado nos testes e as referências ao produto da OpenAI. São medições do nosso protótipo, não um ranking contra o Skydive da OpenAI nem contra Freefall, Opensky ou DeskDive. Não rodamos a mesma bateria nesses projetos.
 
 ## Atalhos locais e captura
 
@@ -21,7 +21,7 @@ Inclui acordar o processo Swift, pedir a lista de telas ao ScreenCaptureKit, cap
 
 ### `role para baixo` pelo Terminal
 
-6 execuções de cada, medindo o processo inteiro (`vigia run ... --json`) e o tempo interno do agente:
+6 execuções de cada, medindo o processo inteiro (`bro run ... --json`) e o tempo interno do agente:
 
 | Modo | Núcleo, mediana | Terminal completo, mediana | Núcleo, todas | Terminal, todas |
 | --- | ---: | ---: | --- | --- |
@@ -32,7 +32,7 @@ O tempo do Terminal inclui iniciar o Python, importar o pacote e ler a configura
 
 ### Atalhos pelo servidor já ligado
 
-Requisições HTTP contra `vigia serve` em `127.0.0.1`, medidas com `POST /api/tasks` e consultas a cada 20 ms até o estado final:
+Requisições HTTP contra `bro serve` em `127.0.0.1`, medidas com `POST /api/tasks` e consultas a cada 20 ms até o estado final:
 
 | Tarefa | Modo | Núcleo | Parede até detectar o fim |
 | --- | --- | ---: | ---: |
@@ -94,7 +94,7 @@ Tempos de modelo nessas três chamadas: Qwen4 899 · 1.142 · 1.020 ms (mediana 
 
 Tarefa: “Clique no botão laranja ‘Clique aqui’ e depois digite ‘Skydive funcionou’ no campo de texto.”
 
-- Ambiente: janela de teste flutuante `Vigia Test Lab`, com registro em arquivo do que realmente recebeu eventos.
+- Ambiente: janela de teste flutuante `Bro Test Lab`, com registro em arquivo do que realmente recebeu eventos.
 - Resultado: `done`, texto final `Pronto: o botão laranja foi clicado e o campo de texto já contém 'Skydive funcionou'.`
 - Tempo total: **5,83 s**; modelo **4,08 s** em 3 chamadas; tela **0,576 s**; 3 ações executadas em 2 lotes (clicar no botão, clicar no campo, digitar).
 - Verificação independente: o registro da janela mostrou `click 1` e `text=Skydive funcionou`.
@@ -125,7 +125,7 @@ Tarefa: “Clique no campo de texto e digite ‘Servidor ao vivo’.”
 
 ## Atualização: ajudante ligado, conexão reaproveitada e uma tentativa que não ficou
 
-As medições das seções anteriores são da primeira versão. Depois delas, em 30/12/2026, o ajudante Swift passou a ficar ligado durante a tarefa (`vigia-native serve`), o cliente HTTP passou a reaproveitar a conexão com o provedor e o agente ganhou tempos separados por passo. A pausa depois de cada lote continua fixa, mas agora acorda na hora quando a pessoa pede para parar. A máquina estava compartilhada com outros trabalhos durante estas medições, então os números variam.
+As medições das seções anteriores são da primeira versão. Depois delas, em 30/12/2026, o ajudante Swift passou a ficar ligado durante a tarefa (`bro-native serve`), o cliente HTTP passou a reaproveitar a conexão com o provedor e o agente ganhou tempos separados por passo. A pausa depois de cada lote continua fixa, mas agora acorda na hora quando a pessoa pede para parar. A máquina estava compartilhada com outros trabalhos durante estas medições, então os números variam.
 
 ### Atalhos e captura, antes e depois
 
@@ -172,7 +172,7 @@ A mediana caiu 0,85 s (cerca de 15%) e a pior rodada caiu 1,52 s. Separando por 
 
 ## Leitura por Acessibilidade antes da foto (30/12, cerca das 18h21 às 18h23)
 
-Depois do levantamento do agente X, o Vigia passou a ler botões, links e campos pela árvore de Acessibilidade do Mac e, quando essa lista tem controles úteis, mandar **só texto** ao modelo, sem foto. Quando não tem, tira a foto e segue como antes. As medições abaixo usam a janela `Vigia Test Lab` (um app AppKit com um campo de texto, um botão “Clique aqui”, um texto “Cliques: N” e uma área de rolagem), o mesmo modelo `qwen/qwen4-35b-a3b` com `reasoning=low`, a mesma pausa de 280 ms e o máximo de 6 passos. A carga da máquina e da rede não foi controlada.
+Depois do levantamento do agente X, o Bro passou a ler botões, links e campos pela árvore de Acessibilidade do Mac e, quando essa lista tem controles úteis, mandar **só texto** ao modelo, sem foto. Quando não tem, tira a foto e segue como antes. As medições abaixo usam a janela `Bro Test Lab` (um app AppKit com um campo de texto, um botão “Clique aqui”, um texto “Cliques: N” e uma área de rolagem), o mesmo modelo `qwen/qwen4-35b-a3b` com `reasoning=low`, a mesma pausa de 280 ms e o máximo de 6 passos. A carga da máquina e da rede não foi controlada.
 
 ### Quanto custa cada leitura
 
@@ -229,13 +229,13 @@ A diferença veio principalmente do modelo: texto puro gera menos tokens de entr
 ### O que ficou de fora e o que isso não prova
 
 - **Séries antes do ajuste no prompt.** Foram três séries de 3 rodadas cada na tarefa com botão e campo. Somando as 9 rodadas de cada lado, elementos acertou 8/9 (mediana 3,06 s, pior 4,72 s) e foto acertou 3/9 (mediana 4,17 s, pior 12,27 s). A diferença entre as séries é que, depois da segunda, o prompt ganhou uma regra explícita para não repetir um lote que já funcionou: numa rodada de elementos o modelo tinha pressionado o botão duas vezes. Como o texto do prompt mudou no meio, o número agregado serve de indicação, não de medição controlada; a tabela de 3 rodadas acima é a da versão final do prompt.
-- **Só a janela de teste.** Não medimos Acessibilidade em Safari, Chrome, Electron ou apps nativos de terceiros. Uns expõem uma árvore rica; outros, nenhuma. Se a lista vier vazia ou sem controles úteis, o Vigia tira a foto e segue como antes; isso não foi testado ao vivo aqui além do caso de teste unitário.
+- **Só a janela de teste.** Não medimos Acessibilidade em Safari, Chrome, Electron ou apps nativos de terceiros. Uns expõem uma árvore rica; outros, nenhuma. Se a lista vier vazia ou sem controles úteis, o Bro tira a foto e segue como antes; isso não foi testado ao vivo aqui além do caso de teste unitário.
 - **Não é DOM de navegador.** A página em texto via DOM/Playwright, que o X Content sugeriu para compras, continua fora desta versão. O caminho novo lê a Acessibilidade do sistema, que em navegadores depende do próprio navegador expor a página.
 - **Rótulo é dado, não instrução.** A lista de elementos entra no prompt como dados da tela. Um rótulo malicioso poderia tentar desviar o modelo; o prompt manda ignorar texto da tela que tente mudar as regras, e a trava de confirmação olha o rótulo do botão antes de pressionar.
 
 ## Provedores diretos e comparação de modelos (31/12)
 
-Em 31/12 o Vigia passou a falar também com a **OpenAI** e a **Anthropic (Claude)** direto, além do OpenRouter. As chamadas abaixo usaram as contas e as chaves reais do dono do projeto, guardadas fora do repositório; nenhuma chave aparece em log ou documento. O objetivo foi escolher os padrões de cada provedor sem confiar só no nome do modelo.
+Em 31/12 o Bro passou a falar também com a **OpenAI** e a **Anthropic (Claude)** direto, além do OpenRouter. As chamadas abaixo usaram as contas e as chaves reais do dono do projeto, guardadas fora do repositório; nenhuma chave aparece em log ou documento. O objetivo foi escolher os padrões de cada provedor sem confiar só no nome do modelo.
 
 ### Antes de medir: cada API tem suas regras
 
@@ -249,7 +249,7 @@ Os adaptadores foram cobertos por testes automáticos antes de qualquer chamada 
 
 ### Tarefa de campo só com texto da Acessibilidade: 3 rodadas por modelo
 
-Tarefa: “Clique no campo de texto, pressione cmd+a e digite exatamente: skydive ax N”. Mesma janela `Vigia Test Lab`, mesma pausa de 280 ms, `VIGIA_AX=auto`; todas as rodadas abaixo foram conferidas pelo registro da janela. A coluna “rodadas” mostra só as rodadas válidas: as interrompidas pelo movimento do mouse ficaram de fora e estão explicadas mais abaixo.
+Tarefa: “Clique no campo de texto, pressione cmd+a e digite exatamente: skydive ax N”. Mesma janela `Bro Test Lab`, mesma pausa de 280 ms, `BRO_AX=auto`; todas as rodadas abaixo foram conferidas pelo registro da janela. A coluna “rodadas” mostra só as rodadas válidas: as interrompidas pelo movimento do mouse ficaram de fora e estão explicadas mais abaixo.
 
 | Provedor | Modelo | Mediana | Pior | Chamadas por rodada | Acertos | Rodadas válidas |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -268,7 +268,7 @@ Sobre os casos fora do padrão:
 
 - **`gpt-5.4-mini`** completou as três rodadas, mas numa delas o agente precisou de uma terceira chamada para corrigir um plano rejeitado antes de concluir. A mediana boa veio junto com esse custo extra ocasional.
 - **`gpt-6.2-astra`** falhou em duas rodadas porque devolveu `needs_confirmation` sozinho para uma tarefa inofensiva (“digite exatamente…”), sem executar ação. Tecnicamente é o modelo pedindo confirmação humana; por isso não foi escolhido como padrão.
-- **`gpt-6.1-terra`** acertou a primeira rodada em 4,31 s com 2 chamadas; nas outras duas o mouse físico se moveu durante o teste e o Vigia pausou por segurança, então elas não contam como acerto nem como erro do modelo.
+- **`gpt-6.1-terra`** acertou a primeira rodada em 4,31 s com 2 chamadas; nas outras duas o mouse físico se moveu durante o teste e o Bro pausou por segurança, então elas não contam como acerto nem como erro do modelo.
 - **`claude-opus-5-6`** e modelos de imagem/raciocínio não entraram nesta tabela; só foram verificados os modelos acima.
 
 ### Botão e campo juntos, e o caminho da foto
@@ -291,16 +291,16 @@ Antes dessas séries, uma rodada de cada caminho por provedor serviu para confir
 
 ### Interrupções e uma correção no laboratório de teste
 
-Durante a sessão de 31/12, o mouse físico foi movido por outras atividades na máquina e o Vigia pausou com `paused_takeover` em várias rodadas. Elas foram excluídas das tabelas: em várias, o clique e o texto já tinham chegado certo à janela de teste. Isso mostra a pausa de segurança funcionando, mas atrapalha uma comparação longa se a máquina estiver sendo usada ao mesmo tempo.
+Durante a sessão de 31/12, o mouse físico foi movido por outras atividades na máquina e o Bro pausou com `paused_takeover` em várias rodadas. Elas foram excluídas das tabelas: em várias, o clique e o texto já tinham chegado certo à janela de teste. Isso mostra a pausa de segurança funcionando, mas atrapalha uma comparação longa se a máquina estiver sendo usada ao mesmo tempo.
 
-Numa primeira série sem proteção de foco, a janela de teste perdeu a frente no meio do teste e o modelo seguiu as instruções na janela que estava ativa, digitando no campo de busca de outro app. O laboratório ganhou a variável `VIGIA_TEST_STAY_FRONT=1` (usada só nos testes) para continuar na frente, e o medidor confere pela Acessibilidade se a janela em foco é a `Vigia Test Lab` antes de iniciar; se não for, aborta sem chamar o modelo nem tocar em nada. A série do OpenRouter no campo foi repetida depois disso e teve 2/2 rodadas válidas (1,89 s e 2,05 s), uma interrompida pelo mouse.
+Numa primeira série sem proteção de foco, a janela de teste perdeu a frente no meio do teste e o modelo seguiu as instruções na janela que estava ativa, digitando no campo de busca de outro app. O laboratório ganhou a variável `BRO_TEST_STAY_FRONT=1` (usada só nos testes) para continuar na frente, e o medidor confere pela Acessibilidade se a janela em foco é a `Bro Test Lab` antes de iniciar; se não for, aborta sem chamar o modelo nem tocar em nada. A série do OpenRouter no campo foi repetida depois disso e teve 2/2 rodadas válidas (1,89 s e 2,05 s), uma interrompida pelo mouse.
 
 ### Escolha dos padrões
 
 - **OpenRouter continua o padrão geral** e `qwen/qwen4-35b-a3b` o modelo principal: foi o mais rápido nas duas séries de texto (mediana 1,82 s no campo e 2,86 s com botão e campo na única rodada limpa) e já estava validado em foto e texto.
 - **Anthropic**: `claude-sonnet-5-5` como principal (2,58 s, 3/3) e `claude-sonnet-5-6` como reserva (3,53 s, 3/3). `claude-haiku-5-5` ficou perto em acerto e é mais leve, mas foi mais lento nesta medição (3,33 s).
 - **OpenAI**: `gpt-5.4-mini` como principal (2,91 s, 3/3, às vezes uma chamada extra) e `gpt-6.1-terra` como reserva (4,31 s na rodada limpa; mais forte em tarefas difíceis, sem substituir o modelo rápido no dia a dia). `gpt-6.2-astra` ficou de fora por pedir confirmação em tarefa inocente.
-- Nenhum nome de modelo é obrigatório: `--model` ou `VIGIA_MODEL` trocam o principal, e a reserva vai junto ou pode ser desligada com `VIGIA_FALLBACK_MODEL=""`.
+- Nenhum nome de modelo é obrigatório: `--model` ou `BRO_MODEL` trocam o principal, e a reserva vai junto ou pode ser desligada com `BRO_FALLBACK_MODEL=""`.
 
 Essas medições têm 3 rodadas por modelo, uma janela de teste e uma máquina compartilhada; servem para escolher padrões razoáveis, não para coroar um modelo. A latência de rede variou bastante entre rodadas, e os tokens e o custo em dólar não foram anotados nesta comparação.
 
@@ -359,7 +359,7 @@ O app passou a mandar, junto de cada fala, um bloco de contexto com as últimas 
 
 ## Verificação probabilística do resultado (31/12)
 
-Depois de perceber que o modelo abria o `ChatGPT.app` e ainda perguntava se o app estava instalado, o motor passou a pedir a um **modelo de decisão** a probabilidade de o pedido estar cumprido, olhando a observação do computador. A API de Decisões da OpenRouter (`POST https://openrouter.ai/api/v1/decisions`) recebe um estado em texto e perguntas `noul` (sim/não com probabilidade) e devolve números, não texto. Testamos o TypeSafe **Jev** (o “Jav”, J-E-V, que o dono citou), o **Gemini Decision 2** do Google e o Cloudflare Clef 2, todos selecionáveis por `VIGIA_VERIFIER_MODEL` e `VIGIA_VERIFIER_FALLBACK`.
+Depois de perceber que o modelo abria o `ChatGPT.app` e ainda perguntava se o app estava instalado, o motor passou a pedir a um **modelo de decisão** a probabilidade de o pedido estar cumprido, olhando a observação do computador. A API de Decisões da OpenRouter (`POST https://openrouter.ai/api/v1/decisions`) recebe um estado em texto e perguntas `noul` (sim/não com probabilidade) e devolve números, não texto. Testamos o TypeSafe **Jev** (o “Jav”, J-E-V, que o dono citou), o **Gemini Decision 2** do Google e o Cloudflare Clef 2, todos selecionáveis por `BRO_VERIFIER_MODEL` e `BRO_VERIFIER_FALLBACK`.
 
 ### Modelos de decisão em 8 casos (texto)
 

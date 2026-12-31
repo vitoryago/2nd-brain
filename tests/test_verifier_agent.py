@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from vigia.agent import Agent
-from vigia.screen import FakeScreen
-from vigia.verifier import Verdict
+from bro.agent import Agent
+from bro.screen import FakeScreen
+from bro.verifier import Verdict
 
 from conftest import RecordingPlanner
 

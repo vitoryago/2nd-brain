@@ -1,4 +1,4 @@
-"""Command line for Vigia: run one task, open the local console, or check setup."""
+"""Command line for Bro: run one task, open the local console, or check setup."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def print_event(event: dict[str, Any]) -> None:
     message = event.get("message", "")
     detail = str(event.get("detail", "") or "")
     if kind == "say":
-        print(f"{stamp} {paint('cyan', glyph(kind))} {paint('bold', 'Vigia')}: “{detail}”", flush=True)
+        print(f"{stamp} {paint('cyan', glyph(kind))} {paint('bold', 'Bro')}: “{detail}”", flush=True)
         return
     if detail:
         detail = f": {detail}" if kind in {"start", "confirmation"} else f" — {detail}"
@@ -58,7 +58,7 @@ def fmt_ms(ms: float) -> str:
 
 
 def cmd_version(_: argparse.Namespace) -> int:
-    print(f"Vigia Open Source {__version__}")
+    print(f"Bro Open Source {__version__}")
     return 0
 
 
@@ -89,9 +89,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             "display_count": info.get("display_count"),
         }
         if not info.get("screen_capture"):
-            problems.append("Ver a tela: ligue Gravação de Tela para o Terminal (ou app onde o Vigia roda).")
+            problems.append("Ver a tela: ligue Gravação de Tela para o Terminal (ou app onde o Bro roda).")
         if not info.get("accessibility") or not info.get("post_events"):
-            problems.append("Controlar o computador: ligue Acessibilidade para o Terminal (ou app onde o Vigia roda).")
+            problems.append("Controlar o computador: ligue Acessibilidade para o Terminal (ou app onde o Bro roda).")
         if not info.get("listen_events"):
             problems.append("Teclado e mouse: ligue Monitoramento de Entrada para o Terminal.")
     except ScreenError as exc:
@@ -103,7 +103,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["ok"] else 1
 
-    print(paint("bold", f"Vigia Open Source {__version__} · diagnóstico"))
+    print(paint("bold", f"Bro Open Source {__version__} · diagnóstico"))
     print()
     permissions = report.get("permissions", {})
     labels = [
@@ -134,7 +134,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             print(f"  · {problem}")
         print(paint("dim", "  Depois de ligar as permissões, feche e abra o Terminal de novo."))
         return 1
-    print(paint("green", "Tudo pronto para o Vigia ver e controlar este Mac."))
+    print(paint("green", "Tudo pronto para o Bro ver e controlar este Mac."))
     return 0
 
 
@@ -255,7 +255,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
     actual_port = server.server_address[1]
     url = f"http://{settings.server_host}:{actual_port}"
     mode = "demonstração offline" if args.fake else f"{PROVIDER_SPECS[settings.provider].label} · modelo {settings.model}"
-    print(paint("bold", "Vigia Open Source") + f" · painel local em {paint('cyan', url)}")
+    print(paint("bold", "Bro Open Source") + f" · painel local em {paint('cyan', url)}")
     print(paint("dim", f"Modo: {mode} · um toque em Ctrl+C encerra · a página fica só neste computador."))
     if args.open:
         try:
@@ -274,7 +274,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
 def cmd_demo(args: argparse.Namespace) -> int:
     settings = dataclasses.replace(Settings.from_env(), voice=False)
-    print(paint("bold", "Vigia Open Source · demonstração offline"))
+    print(paint("bold", "Bro Open Source · demonstração offline"))
     print(paint("dim", "Nada sai do computador: tela e modelo são simulados."))
     print()
     print(paint("cyan", "1) Atalho instantâneo"))
@@ -292,10 +292,10 @@ def cmd_demo(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="vigia",
-        description="Vigia Open Source: um motor de controle do computador por texto ou voz, local e aberto.",
+        prog="bro",
+        description="Bro Open Source: um motor de controle do computador por texto ou voz, local e aberto.",
     )
-    parser.add_argument("--version", action="version", version=f"Vigia Open Source {__version__}")
+    parser.add_argument("--version", action="version", version=f"Bro Open Source {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_run = sub.add_parser("run", help="executar uma tarefa (simulação por padrão)")

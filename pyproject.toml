@@ -3,13 +3,13 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "vigia-open-source"
+name = "bro-open-source"
 version = "0.1.0"
 description = "A small, fast, local-first computer-use core for macOS that other apps can embed."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Vigia Open Source contributors" }]
+authors = [{ name = "Bro Open Source contributors" }]
 keywords = ["computer-use", "desktop-agent", "macos", "voice", "local-first", "open-source"]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -28,13 +28,13 @@ dependencies = []
 dev = ["pytest>=8.0"]
 
 [project.scripts]
-vigia = "vigia.cli:main"
+bro = "bro.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
 
 [tool.setuptools.package-data]
-vigia = ["ui.html"]
+bro = ["ui.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from vigia.config import Settings  # noqa: E402
-from vigia.planner import PlannerError, PlannerReply  # noqa: E402
+from bro.config import Settings  # noqa: E402
+from bro.planner import PlannerError, PlannerReply  # noqa: E402
 
 
 @pytest.fixture

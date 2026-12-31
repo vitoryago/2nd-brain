@@ -5,15 +5,15 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>pt_BR</string>
     <key>CFBundleDisplayName</key>
-    <string>Vigia</string>
+    <string>Bro</string>
     <key>CFBundleExecutable</key>
-    <string>Vigia</string>
+    <string>Bro</string>
     <key>CFBundleIdentifier</key>
-    <string>org.vigia.mac</string>
+    <string>org.bro.mac</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Vigia</string>
+    <string>Bro</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -29,8 +29,8 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>O Vigia usa o microfone para ouvir seus pedidos e transformá-los em texto para agir no computador.</string>
+    <string>O Bro usa o microfone para ouvir seus pedidos e transformá-los em texto para agir no computador.</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Vigia Open Source, licença MIT</string>
+    <string>Bro Open Source, licença MIT</string>
 </dict>
 </plist>

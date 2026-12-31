@@ -6,7 +6,7 @@ import Foundation
 /// - In automatic mode it waits for speech (simple loudness VAD), keeps ~280 ms of pre-roll and
 ///   streams the utterance; after a short silence it commits. The final transcript arrives while
 ///   the WebSocket stays open for the next utterance.
-/// - `pauseCapture()` discards audio while Vigia thinks, acts or speaks (so it never hears
+/// - `pauseCapture()` discards audio while Bro thinks, acts or speaks (so it never hears
 ///   itself); `resumeCapture()` makes it listen again immediately, with no new handshake.
 /// - `beginHold()`/`endHold()` provide push-to-talk for the microphone button and the global
 ///   shortcut, even when automatic listening is paused.
@@ -50,7 +50,7 @@ final class VoiceListener {
     private let maxUtteranceMs = 25_000.0
     private let preRollChunks = 6
     private var endSilence: TimeInterval {
-        if let raw = ProcessInfo.processInfo.environment["VIGIA_VAD_SILENCE_MS"], let value = Double(raw), value >= 250, value <= 1500 {
+        if let raw = ProcessInfo.processInfo.environment["BRO_VAD_SILENCE_MS"], let value = Double(raw), value >= 250, value <= 1500 {
             return value / 1000.0
         }
         return 0.42

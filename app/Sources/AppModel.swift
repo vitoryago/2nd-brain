@@ -58,9 +58,9 @@ final class AppModel: ObservableObject {
     // MARK: Types and constants
 
     private enum Keys {
-        static let autoListen = "vigia.autoListen"
-        static let actLive = "vigia.actLive"
-        static let voiceReplies = "vigia.voiceReplies"
+        static let autoListen = "bro.autoListen"
+        static let actLive = "bro.actLive"
+        static let voiceReplies = "bro.voiceReplies"
     }
 
     private struct Turn {
@@ -117,7 +117,7 @@ final class AppModel: ObservableObject {
     func connect() {
         connectTask?.cancel()
         phase = .starting
-        engineMessage = "Abrindo o motor do Vigia…"
+        engineMessage = "Abrindo o motor do Bro…"
         connectTask = Task { [weak self] in
             guard let self else { return }
             let result = await self.supervisor.ensureRunning(client: self.client)
@@ -181,7 +181,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: Listening (one warm session, paused while Vigia thinks/acts/speaks)
+    // MARK: Listening (one warm session, paused while Bro thinks/acts/speaks)
 
     func panelVisibilityChanged(_ visible: Bool) {
         panelVisible = visible
@@ -206,7 +206,7 @@ final class AppModel: ObservableObject {
         guard phase == .idle else { return }
         guard micGranted else { return }
         guard LocalConfig.openAIKey != nil else {
-            micMessage = "Para eu ouvir, guarde sua chave da OpenAI em ~/.config/vigia/openai_key."
+            micMessage = "Para eu ouvir, guarde sua chave da OpenAI em ~/.config/bro/openai_key."
             phase = .idle
             return
         }
@@ -394,7 +394,7 @@ final class AppModel: ObservableObject {
         append(.error, message)
         if case .offline = failure {
             engineStatus = nil
-            engineMessage = "Perdi a ligação com o motor do Vigia. Tentando abrir de novo…"
+            engineMessage = "Perdi a ligação com o motor do Bro. Tentando abrir de novo…"
             phase = .failed
             connect()
             return
@@ -417,7 +417,7 @@ final class AppModel: ObservableObject {
                     if case .offline = failure {
                         misses += 1
                         if misses >= 4 {
-                            self.handleTaskFailure(.server("Perdi a ligação com o motor do Vigia no meio da tarefa."))
+                            self.handleTaskFailure(.server("Perdi a ligação com o motor do Bro no meio da tarefa."))
                             return
                         }
                     } else {
@@ -651,7 +651,7 @@ final class AppModel: ObservableObject {
             return
         }
         guard LocalConfig.openAIKey != nil else {
-            micMessage = "Para eu ouvir, guarde sua chave da OpenAI em ~/.config/vigia/openai_key."
+            micMessage = "Para eu ouvir, guarde sua chave da OpenAI em ~/.config/bro/openai_key."
             return
         }
         resumeTask?.cancel()
@@ -740,7 +740,7 @@ final class AppModel: ObservableObject {
     private func append(_ role: ChatRole, _ text: String, meta: String? = nil) {
         messages.append(ChatMessage(role: role, text: text, meta: meta))
         if role == .user { dialogue.append(Turn(speaker: "Pessoa", text: text)) }
-        if role == .assistant { dialogue.append(Turn(speaker: "Vigia", text: text)) }
+        if role == .assistant { dialogue.append(Turn(speaker: "Bro", text: text)) }
         if dialogue.count > 80 { dialogue.removeFirst(dialogue.count - 80) }
         if messages.count > 120 { messages.removeFirst(messages.count - 120) }
     }

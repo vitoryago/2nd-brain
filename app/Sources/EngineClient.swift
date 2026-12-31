@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - HTTP client for the local Vigia engine
+// MARK: - HTTP client for the local Bro engine
 
 enum EngineFailure: LocalizedError {
     case offline
@@ -9,7 +9,7 @@ enum EngineFailure: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .offline:
-            return "Não consegui falar com o motor do Vigia. Ele ainda está abrindo?"
+            return "Não consegui falar com o motor do Bro. Ele ainda está abrindo?"
         case .server(let message):
             return message
         }
@@ -86,12 +86,12 @@ final class EngineClient {
 
 enum LocalConfig {
     /// Keys live outside the repository: either the process environment or files in
-    /// ~/.config/vigia (for example `openai_key`). Nothing here writes or logs a key.
+    /// ~/.config/bro (for example `openai_key`). Nothing here writes or logs a key.
     static var directory: URL {
-        if let custom = ProcessInfo.processInfo.environment["VIGIA_CONFIG_DIR"], !custom.isEmpty {
+        if let custom = ProcessInfo.processInfo.environment["BRO_CONFIG_DIR"], !custom.isEmpty {
             return URL(fileURLWithPath: custom)
         }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/vigia", isDirectory: true)
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/bro", isDirectory: true)
     }
 
     static func key(named name: String, environment: String, fileName: String) -> String? {
@@ -109,18 +109,18 @@ enum LocalConfig {
     static var anthropicKey: String? { key(named: "anthropic", environment: "ANTHROPIC_API_KEY", fileName: "anthropic_key") }
 
     static var transcriptionModel: String {
-        let value = (ProcessInfo.processInfo.environment["VIGIA_TRANSCRIBE_MODEL"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = (ProcessInfo.processInfo.environment["BRO_TRANSCRIBE_MODEL"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return value.isEmpty ? "gpt-live-transcribe" : value
     }
 
     static var transcriptionPrompt: String {
-        let value = (ProcessInfo.processInfo.environment["VIGIA_TRANSCRIBE_PROMPT"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = (ProcessInfo.processInfo.environment["BRO_TRANSCRIBE_PROMPT"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !value.isEmpty { return value }
-        return "Vigia, Spotify, WhatsApp, Chrome, ChatGPT, Safari, Visual Studio Code, Telegram, Notion, Slack, Finder"
+        return "Bro, Spotify, WhatsApp, Chrome, ChatGPT, Safari, Visual Studio Code, Telegram, Notion, Slack, Finder"
     }
 
     static var engineURL: URL {
-        let port = ProcessInfo.processInfo.environment["VIGIA_PORT"] ?? "8787"
+        let port = ProcessInfo.processInfo.environment["BRO_PORT"] ?? "8787"
         return URL(string: "http://127.0.0.1:\(port)")!
     }
 }
@@ -131,22 +131,22 @@ final class EngineSupervisor {
     private var process: Process?
     private(set) var launchedByApp = false
 
-    /// Folder that holds the Python engine (with .venv and src/vigia).
+    /// Folder that holds the Python engine (with .venv and src/bro).
     static func engineHome() -> URL? {
         let fm = FileManager.default
         var candidates: [URL] = []
-        if let explicit = ProcessInfo.processInfo.environment["VIGIA_HOME"], !explicit.isEmpty {
+        if let explicit = ProcessInfo.processInfo.environment["BRO_HOME"], !explicit.isEmpty {
             candidates.append(URL(fileURLWithPath: explicit))
         }
-        // The app normally lives at <repo>/app/Vigia.app.
+        // The app normally lives at <repo>/app/Bro.app.
         let bundle = Bundle.main.bundleURL
         candidates.append(bundle.deletingLastPathComponent().deletingLastPathComponent())
         candidates.append(URL(fileURLWithPath: fm.currentDirectoryPath))
         let home = fm.homeDirectoryForCurrentUser
-        candidates.append(home.appendingPathComponent("vigia"))
-        candidates.append(home.appendingPathComponent("Vigia"))
+        candidates.append(home.appendingPathComponent("bro"))
+        candidates.append(home.appendingPathComponent("Bro"))
         for folder in candidates {
-            let venvBinary = folder.appendingPathComponent(".venv/bin/vigia")
+            let venvBinary = folder.appendingPathComponent(".venv/bin/bro")
             if fm.isExecutableFile(atPath: venvBinary.path) { return folder }
         }
         return nil
@@ -155,36 +155,36 @@ final class EngineSupervisor {
     private func engineEnvironment(home: URL) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
         env["PYTHONUNBUFFERED"] = "1"
-        env["VIGIA_HOST"] = "127.0.0.1"
-        env["VIGIA_PORT"] = LocalConfig.engineURL.port.map(String.init) ?? "8787"
+        env["BRO_HOST"] = "127.0.0.1"
+        env["BRO_PORT"] = LocalConfig.engineURL.port.map(String.init) ?? "8787"
         if let value = LocalConfig.openRouterKey { env["OPENROUTER_API_KEY"] = value }
         if let value = LocalConfig.openAIKey { env["OPENAI_API_KEY"] = value }
         if let value = LocalConfig.anthropicKey { env["ANTHROPIC_API_KEY"] = value }
         // The voice assistant must keep its promise even if the person idly moves the mouse while
         // listening. Risky actions still need confirmation; cursor-move takeover stays opt-in.
-        if env["VIGIA_TAKEOVER"] == nil { env["VIGIA_TAKEOVER"] = "off" }
-        if env["VIGIA_PROVIDER"] == nil || env["VIGIA_PROVIDER"]!.isEmpty {
-            if env["OPENROUTER_API_KEY"] != nil { env["VIGIA_PROVIDER"] = "openrouter" }
-            else if env["OPENAI_API_KEY"] != nil { env["VIGIA_PROVIDER"] = "openai" }
+        if env["BRO_TAKEOVER"] == nil { env["BRO_TAKEOVER"] = "off" }
+        if env["BRO_PROVIDER"] == nil || env["BRO_PROVIDER"]!.isEmpty {
+            if env["OPENROUTER_API_KEY"] != nil { env["BRO_PROVIDER"] = "openrouter" }
+            else if env["OPENAI_API_KEY"] != nil { env["BRO_PROVIDER"] = "openai" }
         }
         return env
     }
 
     private func launch() throws {
         guard let home = Self.engineHome() else {
-            throw EngineFailure.server("Não encontrei o motor do Vigia nesta máquina. Abra o app de dentro da pasta do projeto ou defina VIGIA_HOME.")
+            throw EngineFailure.server("Não encontrei o motor do Bro nesta máquina. Abra o app de dentro da pasta do projeto ou defina BRO_HOME.")
         }
         let fm = FileManager.default
-        let binary = home.appendingPathComponent(".venv/bin/vigia")
+        let binary = home.appendingPathComponent(".venv/bin/bro")
         guard fm.isExecutableFile(atPath: binary.path) else {
-            throw EngineFailure.server("O motor do Vigia ainda não foi preparado nesta máquina.")
+            throw EngineFailure.server("O motor do Bro ainda não foi preparado nesta máquina.")
         }
         let process = Process()
         process.executableURL = binary
         process.arguments = ["serve"]
         process.currentDirectoryURL = home
         process.environment = engineEnvironment(home: home)
-        let logs = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Vigia", isDirectory: true)
+        let logs = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Bro", isDirectory: true)
         try? fm.createDirectory(at: logs, withIntermediateDirectories: true)
         let logURL = logs.appendingPathComponent("engine.log")
         if !fm.fileExists(atPath: logURL.path) { fm.createFile(atPath: logURL.path, contents: nil) }
@@ -206,19 +206,19 @@ final class EngineSupervisor {
         }
         if process == nil || process?.isRunning != true {
             do { try launch() } catch let failure as EngineFailure { return .failure(failure) } catch {
-                return .failure(.server("Não consegui abrir o motor do Vigia: \(error.localizedDescription)"))
+                return .failure(.server("Não consegui abrir o motor do Bro: \(error.localizedDescription)"))
             }
         }
         for _ in 0..<50 {
             try? await Task.sleep(nanoseconds: 400_000_000)
             if let process, !process.isRunning {
-                return .failure(.server("O motor do Vigia fechou ao abrir. Veja o registro em ~/Library/Logs/Vigia/engine.log."))
+                return .failure(.server("O motor do Bro fechou ao abrir. Veja o registro em ~/Library/Logs/Bro/engine.log."))
             }
             if let status = try? await client.status(), status.ok == true {
                 return .success(status)
             }
         }
-        return .failure(.server("O motor do Vigia demorou para responder. Tente de novo em alguns segundos."))
+        return .failure(.server("O motor do Bro demorou para responder. Tente de novo em alguns segundos."))
     }
 
     func stopIfOwned() {

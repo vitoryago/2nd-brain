@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from vigia.fastpath import match_fast
+from bro.fastpath import match_fast
 
 
 @pytest.mark.parametrize("text,dy", [

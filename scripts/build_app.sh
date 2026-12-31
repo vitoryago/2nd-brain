@@ -1,19 +1,19 @@
 #!/bin/bash
-# Compila o aplicativo nativo do Vigia para macOS (Swift + SwiftUI, sem dependências externas).
+# Compila o aplicativo nativo do Bro para macOS (Swift + SwiftUI, sem dependências externas).
 # Uso: scripts/build_app.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/app/Vigia.app"
+APP="$ROOT/app/Bro.app"
 SOURCES=("$ROOT"/app/Sources/*.swift)
 ARCH="$(uname -m)"
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-echo "Compilando Vigia.app para $ARCH…"
+echo "Compilando Bro.app para $ARCH…"
 swiftc -O -swift-version 5 \
     -target "$ARCH-apple-macos14.0" \
     -framework AppKit -framework SwiftUI -framework AVFoundation -framework Carbon \
-    -o "$APP/Contents/MacOS/Vigia" \
+    -o "$APP/Contents/MacOS/Bro" \
     "${SOURCES[@]}"
 
 cp "$ROOT/app/Resources/Info.plist" "$APP/Contents/Info.plist"

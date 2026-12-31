@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare planning from a screenshot with planning from macOS Accessibility text.
 
-Launches the floating Vigia Test Lab, runs the same real model task in two modes
+Launches the floating Bro Test Lab, runs the same real model task in two modes
 alternating (3 rounds each by default), and checks the lab's own log: the button
 must have been pressed once and the field must end with the exact requested text.
 
@@ -32,15 +32,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from vigia.agent import Agent  # noqa: E402
-from vigia.config import PROVIDER_SPECS, Settings, api_key  # noqa: E402
-from vigia.planner import build_planner  # noqa: E402
-from vigia.screen import MacScreen  # noqa: E402
+from bro.agent import Agent  # noqa: E402
+from bro.config import PROVIDER_SPECS, Settings, api_key  # noqa: E402
+from bro.planner import build_planner  # noqa: E402
+from bro.screen import MacScreen  # noqa: E402
 
 
 def compile_lab() -> Path:
-    binary = ROOT / "bin" / "vigia-test-lab"
-    source = ROOT / "tests" / "VigiaTestLab.swift"
+    binary = ROOT / "bin" / "bro-test-lab"
+    source = ROOT / "tests" / "BroTestLab.swift"
     if not binary.exists() or binary.stat().st_mtime < source.stat().st_mtime:
         binary.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
@@ -70,7 +70,7 @@ def wait_for_lab_front(screen: MacScreen, timeout: float = 3.0) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         info = screen.accessibility()
-        if info.get("window") == "Vigia Test Lab" and str(info.get("app", "")).lower() in {"vigia test lab", "vigia-test-lab"}:
+        if info.get("window") == "Bro Test Lab" and str(info.get("app", "")).lower() in {"bro test lab", "bro-test-lab"}:
             return True
         time.sleep(0.15)
     return False
@@ -123,9 +123,9 @@ def main() -> int:
     modes = ["foto", "elementos"] if args.modes == "ambos" else [args.modes]
 
     binary = compile_lab()
-    work = Path(tempfile.mkdtemp(prefix="vigia-ax-ab-"))
+    work = Path(tempfile.mkdtemp(prefix="bro-ax-ab-"))
     log_path = work / "lab.log"
-    lab_env = {**os.environ, "VIGIA_TEST_LOG": str(log_path), "VIGIA_TEST_STAY_FRONT": "1"}
+    lab_env = {**os.environ, "BRO_TEST_LOG": str(log_path), "BRO_TEST_STAY_FRONT": "1"}
     lab = subprocess.Popen([str(binary)], env=lab_env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     rows: list[dict] = []
     try:
@@ -143,7 +143,7 @@ def main() -> int:
 
         order = [modes[index % len(modes)] for index in range(rounds * len(modes))]
         for index, mode in enumerate(order, start=1):
-            phrase = f"vigia ax {index}"
+            phrase = f"bro ax {index}"
             if args.task == "botao":
                 task = (
                     "Clique no botão “Clique aqui”, depois clique no campo de texto, "

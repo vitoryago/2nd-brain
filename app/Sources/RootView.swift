@@ -106,7 +106,7 @@ struct RootView: View {
         HStack(alignment: .center, spacing: 10) {
             logo
             VStack(alignment: .leading, spacing: 1) {
-                Text("Vigia")
+                Text("Bro")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.skyText)
                 HStack(spacing: 5) {
@@ -131,7 +131,7 @@ struct RootView: View {
                         .overlay(Circle().stroke(Color.white.opacity(0.08), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .help("Esconder o Vigia (ele continua no menu de cima)")
+                .help("Esconder o Bro (ele continua no menu de cima)")
             }
         }
     }
@@ -322,7 +322,7 @@ struct RootView: View {
                 Text("O motor não abriu")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.skyText)
-                Text(model.engineMessage ?? "Não consegui abrir o motor do Vigia.")
+                Text(model.engineMessage ?? "Não consegui abrir o motor do Bro.")
                     .font(.system(size: 13))
                     .foregroundStyle(Color.skyMuted)
                     .multilineTextAlignment(.center)
@@ -344,7 +344,7 @@ struct RootView: View {
             } else {
                 ProgressView()
                     .controlSize(.small)
-                Text("Abrindo o motor do Vigia…")
+                Text("Abrindo o motor do Bro…")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color.skyMuted)
             }

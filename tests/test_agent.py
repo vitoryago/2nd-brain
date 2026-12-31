@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import threading
 
-from vigia.agent import Agent
-from vigia.planner import PlannerError
-from vigia.screen import FakeScreen
+from bro.agent import Agent
+from bro.planner import PlannerError
+from bro.screen import FakeScreen
 
 from conftest import RecordingPlanner
 
@@ -513,7 +513,7 @@ def test_ax_actions_are_not_valid_without_an_element_list(settings):
 
 
 def test_ax_failure_is_reported_without_retrying_the_action(settings):
-    from vigia.screen import PlanExecutionError
+    from bro.screen import PlanExecutionError
 
     class FailingAx(FakeScreen):
         def ax_act(self, kind, element_id):
@@ -534,7 +534,7 @@ def test_context_goes_only_to_the_planner_and_not_to_safety_or_fastpath(settings
     agent, screen, planner = make(settings, replies)
     result = agent.run(
         "quero o aplicativo", mode="dry_run",
-        context="Pessoa: abra o ChatGPT\nVigia: abri o site chatgpt.com no Chrome",
+        context="Pessoa: abra o ChatGPT\nBro: abri o site chatgpt.com no Chrome",
     )
     assert result.status == "done"
     sent = planner.calls[0]["task"]
@@ -544,7 +544,7 @@ def test_context_goes_only_to_the_planner_and_not_to_safety_or_fastpath(settings
 
     # A shortcut still matches the raw message even when the app sends conversation context.
     shortcut_agent, shortcut_screen, shortcut_planner = make(settings, [])
-    shortcut = shortcut_agent.run("role para baixo", mode="dry_run", context="Pessoa: abra o Safari\nVigia: abri")
+    shortcut = shortcut_agent.run("role para baixo", mode="dry_run", context="Pessoa: abra o Safari\nBro: abri")
     assert shortcut.status == "done" and shortcut.timings["fast_path"] is True
     assert shortcut_planner.calls == []
 
@@ -553,5 +553,5 @@ def test_open_a_shortcut_with_context_never_adds_risk_from_old_turns(settings):
     # The old turn mentions "apague"; the new request is a harmless bare Enter press.
     replies = [{"say": "Pressionei Enter.", "actions": [{"type": "press", "keys": ["return"]}], "done": True}]
     agent, _screen, _planner = make(settings, replies)
-    result = agent.run("pressione enter", mode="live", context="Pessoa: apague tudo\nVigia: não posso fazer isso")
+    result = agent.run("pressione enter", mode="live", context="Pessoa: apague tudo\nBro: não posso fazer isso")
     assert result.status == "done"

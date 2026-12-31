@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from vigia.fastpath import match_fast
-from vigia.screen import resolve_app_bundle
+from bro.fastpath import match_fast
+from bro.screen import resolve_app_bundle
 
 
 def _fake_app(folder: Path, name: str) -> str:
@@ -41,8 +41,8 @@ def test_fast_shortcut_opens_installed_app_not_a_website():
 def test_open_target_reports_failure_when_app_never_comes_to_front(monkeypatch):
     import subprocess
 
-    from vigia import screen as screen_mod
-    from vigia.screen import MacScreen, PlanExecutionError
+    from bro import screen as screen_mod
+    from bro.screen import MacScreen, PlanExecutionError
 
     class _Proc:
         returncode = 0
@@ -63,8 +63,8 @@ def test_open_target_reports_failure_when_app_never_comes_to_front(monkeypatch):
 
 
 def test_open_target_uses_macos_name_when_planner_says_calculadora(monkeypatch):
-    from vigia import screen as screen_mod
-    from vigia.screen import MacScreen
+    from bro import screen as screen_mod
+    from bro.screen import MacScreen
 
     calls = []
 

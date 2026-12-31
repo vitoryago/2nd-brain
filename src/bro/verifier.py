@@ -271,8 +271,8 @@ class DecisionVerifier:
             "Authorization": f"Bearer {self.key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "HTTP-Referer": "https://github.com/vigia-open-source",
-            "X-Title": f"Vigia Open Source {__version__}",
+            "HTTP-Referer": "https://github.com/bro-open-source",
+            "X-Title": f"Bro Open Source {__version__}",
         }
 
     def _request(self, model: str, state: Any) -> dict[str, Any]:

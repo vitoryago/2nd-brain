@@ -6,8 +6,8 @@ import urllib.error
 
 import pytest
 
-from vigia.models import Frame
-from vigia.planner import (
+from bro.models import Frame
+from bro.planner import (
     AnthropicPlanner, FakePlanner, OpenRouterPlanner, PlannerError, ScriptedPlanner, SYSTEM_PROMPT, build_planner,
 )
 
@@ -130,7 +130,7 @@ def test_element_step_sends_text_only_and_no_image(settings):
     opener = MockOpener([completion('{"say":"ok","actions":[]}')])
     planner = OpenRouterPlanner(settings, key="k", opener=opener)
     planner.plan("clique no botão", None, ["[passo 0] nada"], step=1, max_steps=6,
-                 elements=AX_SAMPLE, app_name="Vigia Test Lab", window="Vigia Test Lab")
+                 elements=AX_SAMPLE, app_name="Bro Test Lab", window="Bro Test Lab")
     body = json.loads(opener.requests[0].data.decode())
     assert body["model"] == settings.model and body["response_format"] == {"type": "json_object"}
     assert body["messages"][0]["content"] == SYSTEM_PROMPT
@@ -138,7 +138,7 @@ def test_element_step_sends_text_only_and_no_image(settings):
     assert isinstance(content, str)
     assert "image_url" not in json.dumps(body)
     assert "ACCESSIBLE ELEMENTS lidos agora" in content and "NÃO há foto neste passo" in content
-    assert 'janela "Vigia Test Lab" do app "Vigia Test Lab"' in content
+    assert 'janela "Bro Test Lab" do app "Bro Test Lab"' in content
     assert '[1] StaticText "Cliques: 0"' in content
     assert '[2] TextField "Digite algo aqui..." valor="antigo" (campo)' in content
     assert '[3] Button "Clique aqui" (pressionável)' in content
@@ -151,7 +151,7 @@ def test_system_prompt_describes_elements_and_screenshot_modes():
 
 
 def test_format_elements_is_compact_and_bounded():
-    from vigia.planner import format_elements
+    from bro.planner import format_elements
 
     elements = [
         {"id": 1, "role": "Button", "name": 'Diga "oi"\nagora', "pressable": True, "enabled": True},
@@ -297,7 +297,7 @@ def test_anthropic_text_only_element_step_shape(settings):
     opener = MockOpener([anthropic_reply([{"type": "text", "text": '{"say":"ok","actions":[]}'}])])
     planner = AnthropicPlanner(local, key="ak-test", opener=opener)
     reply = planner.plan("clique no botão", None, ["[passo 0] nada"], 1, 6,
-                         elements=AX_SAMPLE, app_name="Vigia Test Lab", window="Vigia Test Lab")
+                         elements=AX_SAMPLE, app_name="Bro Test Lab", window="Bro Test Lab")
     assert reply.text == '{"say":"ok","actions":[]}' and reply.model == "claude-sonnet-5-6"
     assert reply.usage == {"input_tokens": 120, "output_tokens": 30}
     request = opener.requests[0]

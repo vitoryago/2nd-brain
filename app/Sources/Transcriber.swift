@@ -23,7 +23,7 @@ final class RealtimeTranscriber {
     private let session: URLSession
     private var task: URLSessionWebSocketTask?
 
-    private let queue = DispatchQueue(label: "com.vigia.transcriber")
+    private let queue = DispatchQueue(label: "com.bro.transcriber")
     private var ready = false
     private var closed = false
     private var awaitingFinal = false
@@ -51,7 +51,7 @@ final class RealtimeTranscriber {
     func connect() {
         guard !apiKey.isEmpty else {
             closed = true
-            emit(.failed("Nenhuma chave da OpenAI foi encontrada. Coloque a chave em ~/.config/vigia/openai_key ou na variável OPENAI_API_KEY."))
+            emit(.failed("Nenhuma chave da OpenAI foi encontrada. Coloque a chave em ~/.config/bro/openai_key ou na variável OPENAI_API_KEY."))
             return
         }
         guard !closed, let url = URL(string: "wss://api.openai.com/v1/realtime?intent=transcription") else { return }

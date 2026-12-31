@@ -3,8 +3,8 @@ import Foundation
 
 /// Command line self-tests shipped inside the app binary so the voice pipeline can be verified
 /// without clicking the interface:
-///   Vigia --selftest-wav <pcm24k-mono.wav> [--engine]
-///   Vigia --selftest-mic <seconds> [--engine]
+///   Bro --selftest-wav <pcm24k-mono.wav> [--engine]
+///   Bro --selftest-mic <seconds> [--engine]
 enum SelfTest {
     static func run() -> Never {
         let args = CommandLine.arguments
@@ -19,7 +19,7 @@ enum SelfTest {
         } else if let index = args.firstIndex(of: "--selftest-sim"), index + 1 < args.count {
             ok = runSimulated(paths: args[index + 1].split(separator: ",").map(String.init))
         } else {
-            print("Uso: Vigia --selftest-wav <arquivo.wav> [--engine] | --selftest-mic <segundos> [--engine]")
+            print("Uso: Bro --selftest-wav <arquivo.wav> [--engine] | --selftest-mic <segundos> [--engine]")
         }
         exit(ok ? 0 : 1)
     }
@@ -145,7 +145,7 @@ enum SelfTest {
             print(String(format: "[microfone] falando por %.1f s (segure e fale algo em português)…", seconds))
             permission.wait()
             guard allowed else {
-                print("ERRO: permissão de microfone negada. Autorize o Vigia em Ajustes do Sistema > Privacidade e Segurança > Microfone.")
+                print("ERRO: permissão de microfone negada. Autorize o Bro em Ajustes do Sistema > Privacidade e Segurança > Microfone.")
                 box.finish(ok: false)
                 return
             }
