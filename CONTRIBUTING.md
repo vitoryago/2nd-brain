@@ -6,7 +6,7 @@ Obrigado por olhar o projeto. Ele é pequeno de propósito: prefira uma mudança
 
 ```bash
 make setup     # venv + ajudante Swift + pacote em modo editável
-make test      # 237 testes sem rede, sem chave e sem efeitos reais
+make test      # 252 testes sem rede, sem chave e sem efeitos reais
 make demo      # passeio offline
 make app       # compila o aplicativo nativo de Mac (app/Bro.app)
 ```
