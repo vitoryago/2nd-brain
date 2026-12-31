@@ -24,6 +24,7 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 ## O que já funciona
 
 - **Aplicativo nativo de Mac** (`app/Bro.app`, Swift + SwiftUI, sem dependências externas): janela flutuante que não rouba o foco do app que você está usando, ícone na barra de menu, botão de microfone grande, conversa em bolhas, cartão de confirmação com botões e respostas faladas com a voz do sistema.
+- **Aplicativo de mesa para Linux e Windows** (`src/bro/desktop.py`, Python + Tkinter, sem pacote externo): janela escura com o logo do Bro, conversa por texto, modos Agir e Simular, cartão de confirmação e botão de parar. Embute o mesmo motor local e usa a foto da tela para planejar; no Linux (X11) fala com o sistema por `xdotool`, ImageMagick e `xclip`, e no Windows usa o PowerShell e os recursos nativos. Os executáveis de arquivo único são gerados pelo GitHub Actions e ficam nas [versões publicadas](https://github.com/vitoryago/2nd-brain/releases/latest).
 - **Conversa por voz em tempo real**: enquanto a janela está aberta, o app ouve e detecta quando você para de falar; a fala vai em fluxo para o modelo `gpt-live-transcribe` da OpenAI e o texto aparece enquanto você fala. A mesma conexão de voz é reaproveitada entre falas (sem abrir uma conexão nova a cada pedido). O atalho global **⌥⌘Espaço** (segure para falar) funciona de qualquer app, e também há um campo de texto opcional no ícone de teclado.
 - **Contexto da conversa com limite**: cada fala leva junto as trocas recentes (até 8 mensagens, cada uma encurtada) e um resumo curto das mais antigas, com teto de ~3.400 caracteres. “Não, eu quero o aplicativo” é entendido como correção do pedido anterior, sem estourar a janela de contexto. O histórico fica só na memória, na conversa atual; “Nova conversa” limpa tudo.
 - **Confere o resultado antes de dizer que terminou**: depois de agir, o Bro pergunta a um modelo de decisão (`typesafe/jev-1.16`, da TypeSafe, com `google/gemini-decision-2` como reserva, pela API de Decisões do OpenRouter) qual é a chance de o pedido estar realmente cumprido, olhando o que o computador mostra naquele momento. A resposta é uma probabilidade de 0 a 100%, não um texto. Acima de 80% (configurável), ele conclui e mostra a confiança junto da resposta (“Pronto, abri o ChatGPT (97% de confiança).”). Abaixo disso, ele não aceita um “pronto” nem pergunta à toa: devolve a evidência ao planejador para tentar de novo. Quando o pedido é só abrir um app, a conferência acontece assim que ele chega à frente. Perguntas de verdade continuam chegando até você; perguntas redundantes do tipo “o app está instalado?” são descartadas quando a tela já mostra o app aberto.
@@ -40,7 +41,7 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 - **Voz**: o app nativo ouve, transcreve em tempo real, responde por voz (botão de alto-falante liga/desliga) e permite interromper a fala segurando o microfone. No painel web, o botão de microfone usa o reconhecimento do navegador quando disponível; no Terminal, `--voice` lê a resposta final com o comando `say` do Mac.
 - **API local** para criar tarefas, acompanhar eventos, aprovar, cancelar, parar e obter a prévia.
 - **Modo demonstração offline** (`--fake` / `make demo`) sem chave, sem rede e sem tocar na tela.
-- **237 testes automáticos** cobrindo atalhos, abertura de aplicativos, verificação probabilística do resultado, planos, contexto da conversa, segurança, trava pelo rótulo do botão, caminho por Acessibilidade e queda para a foto, laço do agente, tempos por passo, conexão reaproveitada, provedores OpenRouter/OpenAI/Anthropic, fallback de modelo, CLI e API.
+- **252 testes automáticos** cobrindo atalhos, abertura de aplicativos, verificação probabilística do resultado, planos, contexto da conversa, segurança, trava pelo rótulo do botão, caminho por Acessibilidade e queda para a foto, laço do agente, tempos por passo, conexão reaproveitada, provedores OpenRouter/OpenAI/Anthropic, fallback de modelo, CLI, API, backends de tela do Linux e do Windows e o app de mesa. O build automático roda os testes no Linux e no Windows e gera os dois executáveis.
 
 ## O que ainda não existe
 
@@ -49,13 +50,14 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 - Áudio e vídeo em tempo real como no Skydive da OpenAI: a voz é transcrita em texto e cada passo de tela usa a lista de elementos da Acessibilidade ou uma foto, com o modelo escolhido.
 - Leitura da página do navegador em texto (DOM) e OCR local: o caminho por Acessibilidade do Mac já existe, mas foi validado só na janela de teste; ainda não medimos como Safari, Chrome, apps Electron e apps nativos de terceiros expõem seus botões. Para compras e formulários no navegador, a página precisa aparecer nessa árvore; se não aparecer, o Bro volta para a foto.
 - Desenho ou anotações por cima dos apps, e modo “guia” apontando sem clicar.
-- Suporte a Windows, Linux ou múltiplos monitores (esta versão usa só o monitor principal no macOS).
+- **Voz no Linux e no Windows**: o app de mesa desses sistemas recebe texto; a voz em tempo real continua só no app nativo do Mac. Também ainda não há suporte a múltiplos monitores nem captura nativa no Wayland (no Linux, use uma sessão X11).
+- **Acessibilidade no Linux e no Windows**: nesses sistemas o planejador usa a foto da tela e coordenadas, não a lista de botões e campos; por isso a trava pelo rótulo do botão só vale no Mac. A confirmação por palavras de risco e pelo modelo continua valendo em todos.
 - Servidor MCP pronto. A API HTTP já permite integrar; o MCP está no roteiro.
 - Um classificador de risco estatístico. O verificador de resultado (Jev/Google) mede a chance de o pedido ter sido cumprido, não o risco da ação; a proteção continua sendo a lista de palavras na tarefa e no rótulo do botão pressionado, mais o pedido de confirmação feito pelo modelo. Não é uma garantia contra todos os casos, e o caminho por foto não tem a checagem de rótulo. Se o verificador estiver sem chave, sem internet ou fora do ar, o fluxo antigo continua sem ele (e o resultado fica sem confiança registrada).
 
 ## Começo rápido
 
-Requisitos: **macOS 14 ou mais recente**, Apple Silicon (testado em macOS 26.7.3, M4 Pro), Python 3.10+ e as Ferramentas de Linha de Comando da Apple (`xcode-select --install`) para compilar o ajudante em Swift. Nenhum pacote Python externo é obrigatório para usar.
+Requisitos no Mac: **macOS 14 ou mais recente**, Apple Silicon (testado em macOS 26.7.3, M4 Pro), Python 3.10+ e as Ferramentas de Linha de Comando da Apple (`xcode-select --install`) para compilar o ajudante em Swift. Nenhum pacote Python externo é obrigatório para usar. Para Linux e Windows, veja [Aplicativo para Linux e Windows](#aplicativo-para-linux-e-windows).
 
 ```bash
 cd bro
@@ -115,6 +117,20 @@ Como usar:
 - **Confirmação**: ações de risco mostram um cartão âmbar com **Pode fazer** e **Cancelar**; só um clique libera.
 - **Botões pequenos**: alto-falante liga/desliga a voz; teclado abre o campo de texto; a orelha liga/desliga a escuta automática; o círculo com X esconde a janela (o Bro continua na barra de menu). Depois de um “Parei”, aparece **Tentar de novo**, e você também pode dizer “continua”.
 - **Simular ou Agir**: o seletor no topo começa em **Agir**; **Simular** mostra o que seria feito sem clicar.
+
+### Aplicativo para Linux e Windows
+
+A mesma pasta gera um app de mesa com texto para Linux e Windows. Baixe o arquivo pronto nas [versões publicadas](https://github.com/vitoryago/2nd-brain/releases/latest) (`Bro-linux-x86_64.tar.gz` ou `Bro-windows-x64.zip`), ou rode direto do código:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e .
+.venv/bin/bro-desktop        # no Windows: .venv\Scripts\bro-desktop.exe
+```
+
+No **Linux** (sessão X11) instale as ferramentas do sistema antes: `sudo apt install python3-tk xdotool imagemagick xclip x11-utils` (ou o equivalente da sua distribuição). No **Windows**, o app usa o PowerShell e os componentes nativos que já vêm no sistema. As chaves ficam em `~/.config/bro/openrouter_key` no Linux ou em `%APPDATA%\Bro\openrouter_key` no Windows (ou nas variáveis `OPENROUTER_API_KEY`, `OPENAI_API_KEY` e `ANTHROPIC_API_KEY`).
+
+Na janela, escreva o pedido e tecle **Enter**: **Agir** executa de verdade e **Simular** só mostra o plano. Enquanto ele age, a janela sai da frente para não atrapalhar os cliques e volta quando termina ou quando uma ação de risco precisa do seu **Pode fazer**. O mesmo motor também roda pelo terminal nesses sistemas com `.venv/bin/bro run "..." --live`; o `bro doctor` mostra o que falta no Linux. Os executáveis de arquivo único são gerados pelo workflow `.github/workflows/desktop.yml` a cada envio para a linha principal e em tags `v*`.
 
 Testes rápidos sem interface e sem microfone conectado (usam a chave de ~/.config/bro/openai_key; `--engine` também executa a tarefa no motor local):
 
@@ -274,7 +290,10 @@ flowchart LR
 
 - `src/bro/fastpath.py`: reconhece comandos instantâneos.
 - `src/bro/safety.py`: valida o JSON do modelo, resolve ids da Acessibilidade e decide quando pedir confirmação, inclusive pelo rótulo do botão.
-- `src/bro/screen.py`: leitura e ações por Acessibilidade, captura com ScreenCaptureKit (via ajudante nativo) e fallback com `screencapture`.
+- `src/bro/screen.py`: leitura e ações por Acessibilidade no Mac, captura com ScreenCaptureKit (via ajudante nativo) e fallback com `screencapture`.
+- `src/bro/screen_factory.py`: escolhe o backend de tela conforme o sistema (macOS, Linux X11 ou Windows).
+- `src/bro/screen_linux.py` e `src/bro/screen_windows.py`: captura por foto e ações de mouse e teclado no Linux (xdotool, ImageMagick, xclip) e no Windows (PowerShell e user32.dll), sem dependência Python.
+- `src/bro/desktop.py`: janela Tkinter do Bro para Linux e Windows, com motor local embutido, confirmação e modo simular.
 - `src/bro/planner.py`: adaptadores OpenRouter, OpenAI e Anthropic, fábrica `build_planner`, fallback e prompt dos dois modos de observação.
 - `src/bro/verifier.py`: pergunta ao modelo de decisão (Jev, com reserva Google Gemini Decision 2, pela API de Decisões do OpenRouter) a probabilidade de o pedido estar cumprido, de ainda precisar de informação sua e de ser um pedido de ação no computador.
 - `src/bro/agent.py`: o laço olhar (Acessibilidade ou foto) → planejar → confirmar → agir → conferir o resultado.
@@ -323,7 +342,7 @@ Os testes ao vivo usaram uma janela de teste própria; o registro da janela conf
 make test
 ```
 
-Roda 237 testes sem rede, sem chave e sem tocar na tela. Para testar de verdade o ajudante nativo em uma janela segura, veja `tests/BroTestLab.swift`, `scripts/live_sandbox_test.sh`, `scripts/bench_live_ab.py`, `scripts/bench_live_ax.py` e [CONTRIBUTING.md](CONTRIBUTING.md).
+Roda 252 testes sem rede, sem chave e sem tocar na tela. No Linux, rode com `xvfb-run -a .venv/bin/python -m pytest -q` para o teste da janela. Para testar de verdade o ajudante nativo em uma janela segura, veja `tests/BroTestLab.swift`, `scripts/live_sandbox_test.sh`, `scripts/bench_live_ab.py`, `scripts/bench_live_ax.py` e [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença e créditos
 
@@ -333,4 +352,4 @@ Código original sob licença [MIT](LICENSE). O projeto não é afiliado à Open
 
 ### English in brief
 
-Bro Open Source is a small, MIT-licensed, local-first computer-use core for macOS. Instant shortcuts (scroll, tabs, typing, opening apps/URLs) never call a model. For everything else it first reads the front window's buttons, fields and labels as text through macOS Accessibility and asks the model to plan from that list with no screenshot and no image tokens; only when the window exposes no usable controls does it fall back to a downscaled screenshot. It speaks directly to OpenRouter, OpenAI and Anthropic (Claude) with per-provider default and fallback models (`--provider` switches between them). On macOS it also ships as a native SwiftUI app (floating panel plus menu bar item): hold ⌥⌘Space or simply talk while its window is open; speech streams through OpenAI `gpt-live-transcribe` over one reused connection, the transcript plus a bounded summary of recent turns goes to the local engine, and actions or confirmations appear in the conversation. Risky steps still wait for a button; the native app keeps acting even if the mouse moves idly. After acting, it asks a decision model on OpenRouter's Decisions API (TypeSafe Jev 1.16, falling back to Google Gemini Decision 2) for the probability that the request was really completed and whether the user's input is genuinely needed; it only accepts completion above the configured threshold (0.80 by default), shows the confidence in its short reply, and sends the evidence back to the planner instead of asking redundant questions. It runs batches of up to four actions through one long-lived Swift helper and reuses the provider connection between steps. It stops for human confirmation before risky actions, and on the Accessibility path it also checks the real label of the button being pressed, so "Finalizar compra" or "Pagar agora" asks first even when the task sounds harmless. It ships with a local web console and HTTP API so other tools can embed the same engine. See [Quick start](#começo-rápido) for the commands; docs are in Portuguese.
+Bro Open Source is a small, MIT-licensed, local-first computer-use core for macOS, Linux and Windows. Instant shortcuts (scroll, tabs, typing, opening apps/URLs) never call a model. For everything else it first reads the front window's buttons, fields and labels as text through macOS Accessibility and asks the model to plan from that list with no screenshot and no image tokens; only when the window exposes no usable controls does it fall back to a downscaled screenshot. It speaks directly to OpenRouter, OpenAI and Anthropic (Claude) with per-provider default and fallback models (`--provider` switches between them). On macOS it also ships as a native SwiftUI app (floating panel plus menu bar item): hold ⌥⌘Space or simply talk while its window is open; speech streams through OpenAI `gpt-live-transcribe` over one reused connection, the transcript plus a bounded summary of recent turns goes to the local engine, and actions or confirmations appear in the conversation. Risky steps still wait for a button; the native app keeps acting even if the mouse moves idly. After acting, it asks a decision model on OpenRouter's Decisions API (TypeSafe Jev 1.16, falling back to Google Gemini Decision 2) for the probability that the request was really completed and whether the user's input is genuinely needed; it only accepts completion above the configured threshold (0.80 by default), shows the confidence in its short reply, and sends the evidence back to the planner instead of asking redundant questions. It runs batches of up to four actions through one long-lived Swift helper and reuses the provider connection between steps. It stops for human confirmation before risky actions, and on the Accessibility path it also checks the real label of the button being pressed, so "Finalizar compra" or "Pagar agora" asks first even when the task sounds harmless. On Linux (X11) and Windows it also ships as a small Tkinter desktop app with text input, the same local engine, screenshot-based planning and confirmations; Linux uses xdotool/ImageMagick/xclip and Windows uses built-in PowerShell and user32, and GitHub Actions builds single-file executables for both systems. Voice input remains macOS-only for now. It ships with a local web console and HTTP API so other tools can embed the same engine. See [Quick start](#começo-rápido) for the commands; docs are in Portuguese.

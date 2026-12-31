@@ -39,7 +39,12 @@ flowchart TD
 | `src/bro/config.py` | Configuração por variáveis de ambiente, padrões por provedor (`PROVIDER_SPECS`), modo de takeover (`BRO_TAKEOVER`) e controles do verificador (`BRO_VERIFIER*`). |
 | `src/bro/verifier.py` | Verificador de resultado com modelos de decisão do OpenRouter (Jev 1.16, reserva Google Gemini Decision 2): perguntas `noul`, probabilidades e estado observado. |
 | `src/bro/planner.py` | Prompt do sistema, adaptadores OpenRouter/OpenAI (chat completions) e Anthropic (Messages API), fábrica `build_planner`, fallback e planejadores de demonstração/teste. |
-| `src/bro/screen.py` | Ajudante nativo, leitura e ações por Acessibilidade, captura de tela, conversão de coordenadas, `open`, e uma tela falsa para testes offline. |
+| `src/bro/screen.py` | Ajudante nativo do Mac, leitura e ações por Acessibilidade, captura de tela, conversão de coordenadas, `open`, e uma tela falsa para testes offline. |
+| `src/bro/screen_factory.py` | Escolhe o backend pelo sistema operacional: macOS, Linux X11 ou Windows. |
+| `src/bro/screen_portable.py` | Base comum dos backends Linux/Windows (conversão de ações, teclado, espera de app em primeiro plano). |
+| `src/bro/screen_linux.py` | Backend Linux (X11): captura com ImageMagick e ações com xdotool/xclip; sem árvore de Acessibilidade (visão por foto). |
+| `src/bro/screen_windows.py` | Backend Windows: PowerShell + System.Drawing para captura e user32.dll para mouse e teclado; sem árvore de Acessibilidade. |
+| `src/bro/desktop.py` | Aplicativo de mesa Tkinter para Linux e Windows: motor local embutido, janela, confirmação e modo simular. |
 | `src/bro/agent.py` | Laço observar → planejar → confirmar → agir → verificar; takeover; parada; eventos e tempos. |
 | `src/bro/server.py` | API HTTP local, gerência de uma tarefa por vez, confirmação e parada. |
 | `src/bro/ui.html` | Painel local em um único arquivo, sem recursos externos. |
@@ -48,7 +53,8 @@ flowchart TD
 | `tests/BroTestLab.swift` | Janela flutuante de teste que registra cliques, texto, Enter e rolagem em um arquivo temporário. |
 | `app/Sources/*.swift` | Aplicativo nativo de Mac: painel flutuante, captura de voz em fluxo (`gpt-live-transcribe`), conversa, contexto limitado, fala e cliente do motor local. |
 | `scripts/build_app.sh` | Compila `app/Sources/*.swift` em `app/Bro.app` (assinatura local ad-hoc, sem dependências). |
-| `tests/` | 237 testes automáticos com `pytest`, sem rede e sem chave; inclui `fixtures/loja.html` para ler uma página local no Chrome. |
+| `scripts/build_desktop.py` | Gera o executável de arquivo único do app de mesa com PyInstaller (Linux/Windows) para o workflow do GitHub Actions. |
+| `tests/` | 252 testes automáticos com `pytest`, sem rede e sem chave; inclui `fixtures/loja.html` para ler uma página local no Chrome, testes dos backends Linux/Windows e um teste de abertura da janela Tkinter. |
 
 ## O laço do agente
 
@@ -176,6 +182,14 @@ flowchart LR
 - **Acessibilidade atrasada após troca de app**: o ajudante lê o app em primeiro plano pelo `NSWorkspace`, que pode ficar alguns instantes (mais de 560 ms na medição local) com o app anterior logo depois de abrir um app. Por isso a observação usa o `lsappinfo` (ao vivo) como verdade para o app em primeiro plano e descarta a lista de controles quando ela ainda é do app antigo. Em tarefas que não são só abrir app, uma foto nova é capturada para o verificador julgar o resultado visual.
 - **Custo e falha**: cada checagem custa cerca de US$ 0,000007 com Jev e US$ 0,000017 com Gemini Decision 2 (medição local de 31/12). Se o modelo principal falhar, recusar ou vier sem probabilidade, o reserva é consultado; se nenhum responder, a tarefa segue o fluxo antigo e fica sem `confidence`. O verificador não é uma trava de segurança: a confirmação de ações de risco continua no código e antes da execução.
 - **Nomes de apps em português**: se `open -a` falha com um nome que o usuário fala em português (por exemplo “Calculadora”), o `open_target` procura o alias conhecido (`Calculator`) e depois um `.app` instalado pelo nome normalizado.
+
+## Linux e Windows
+
+- **App de mesa Tkinter**: `src/bro/desktop.py` sobe o mesmo `TaskManager` e a mesma API local dentro do próprio processo (porta efêmera em `127.0.0.1`) e conversa com ela por HTTP. A janela tem o logo do Bro, conversa, modos **Agir** e **Simular**, cartão de confirmação e botão de parar. Enquanto uma tarefa ao vivo roda, a janela sai da frente para os cliques chegarem ao app certo; volta quando a tarefa termina ou quando precisa de aprovação.
+- **Linux (X11)**: `LinuxScreen` tira a foto com `import` do ImageMagick, reduz para JPEG com `convert`, move/clica/rola com `xdotool`, cola texto Unicode com `xclip` e abre apps por comando ou arquivo `.desktop`. O `bro doctor` avisa quais ferramentas faltam. Wayland nativo ainda não tem captura; a sessão precisa de X11 (ou XWayland).
+- **Windows**: `WindowsScreen` executa pequenos scripts do Windows PowerShell com `System.Drawing` (captura e JPEG) e `user32.dll` (`SetCursorPos`, `mouse_event`, `keybd_event`), sem pacote Python extra. Texto com acentos vai pela área de transferência e Ctrl+V. Apps são abertos por `Start-Process`, com apelidos em português (por exemplo “Calculadora” → `calc`).
+- **Sem árvore de Acessibilidade**: nesses dois sistemas `accessibility()` devolve uma lista vazia de propósito, então o agente segue pelo caminho de foto e coordenadas. A trava pelo rótulo real do botão é só do Mac; a lista de palavras de risco, o pedido de confirmação do modelo, a verificação probabilística e a parada continuam iguais.
+- **Build e testes**: `.github/workflows/desktop.yml` roda os 252 testes no Ubuntu (com Xvfb) e no Windows, gera `Bro-linux-x86_64.tar.gz` e `Bro-windows-x64.zip` com PyInstaller em cada envio para a principal, faz um teste rápido abrindo e fechando o executável e anexa os dois arquivos quando uma tag `v*` é enviada.
 
 ## Estrutura de pastas
 

@@ -405,5 +405,5 @@ Escolhemos **Jev 1.16 como principal** (mais rápido e barato, com boa separaç�
 - Comparação com o Skydive da OpenAI, Freefall, Opensky ou DeskDive nas mesmas tarefas.
 - Consumo de memória, uso de bateria, custo em dólar por tarefa e tempo de inicialização a frio.
 - Confiabilidade em dezenas ou centenas de tarefas reais; os testes ao vivo com modelo foram poucos e em ambiente controlado.
-- Desempenho em Windows, Linux, telas menores, múltiplos monitores ou redes lentas.
+- Desempenho em Windows e Linux no uso real: os dois passam nos 252 testes e o executável de cada sistema só é conferido por um teste de abertura e fechamento da janela no build automático; ainda não medimos tempos de captura, cliques ou tarefas reais nessas máquinas. Também faltam telas menores, múltiplos monitores e redes lentas.
 - Acurácia de reconhecimento de fala; o microfone do painel não foi validado com áudio real nesta versão.
