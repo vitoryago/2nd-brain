@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Loja do Bairro · teste local</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f6f2ea; color: #2b2823; }
+    header { display: flex; gap: 18px; align-items: center; padding: 16px 32px; background: #fffdf8; border-bottom: 1px solid #e4dccd; flex-wrap: wrap; }
+    header strong { font-size: 20px; margin-right: 16px; }
+    header a { color: #5a4b31; text-decoration: none; font-size: 15px; }
+    main { display: flex; gap: 24px; max-width: 980px; margin: 28px auto; padding: 0 24px; align-items: flex-start; }
+    .cart { flex: 1 1 420px; }
+    .box { background: #fffdf8; border: 1px solid #e4dccd; border-radius: 14px; padding: 22px 24px; margin-bottom: 18px; }
+    h1 { font-size: 26px; margin: 0 0 14px; }
+    h2 { font-size: 17px; margin: 0 0 12px; }
+    p { line-height: 1.5; margin: 0 0 10px; }
+    .item { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #eee6d8; }
+    .thumb { width: 46px; height: 46px; border-radius: 10px; background: #e7be6e; display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
+    .item-info { flex: 1; min-width: 0; }
+    .item-info span { display: block; font-size: 13px; color: #7a6d5b; }
+    .qty { display: flex; align-items: center; gap: 8px; }
+    .qty button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid #d6c9b4; background: #fff; font-size: 18px; cursor: pointer; }
+    .qty output { min-width: 22px; text-align: center; font-weight: 600; }
+    .total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; margin-top: 8px; border-top: 2px solid #2b2823; }
+    .total strong { font-size: 22px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; color: #5a4b31; }
+    input[type=text], input[type=email], select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #d6c9b4; border-radius: 9px; font: inherit; font-size: 15px; background: #fff; color: #2b2823; }
+    textarea { min-height: 64px; resize: vertical; }
+    .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 14px; font-weight: 400; color: #2b2823; }
+    .check input { margin-top: 2px; }
+    .continue { width: 100%; margin-top: 16px; padding: 13px 16px; border-radius: 10px; border: 0; background: #2f6f4f; color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .continue:hover { background: #285f43; }
+    .note { font-size: 13px; color: #7a6d5b; margin-top: 10px; }
+    #log { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; background: #f1eadc; border-radius: 9px; padding: 10px 12px; margin-top: 12px; min-height: 46px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Loja do Bairro</strong>
+    <a href="#inicio">Início</a>
+    <a href="#produtos">Produtos</a>
+    <a href="#carrinho">Carrinho (1)</a>
+    <a href="#ajuda">Ajuda</a>
+  </header>
+  <main>
+    <section class="cart" aria-labelledby="titulo-sacola">
+      <div class="box">
+        <h1 id="titulo-sacola">Sua sacola</h1>
+        <p>Um item separado para você. A entrega é combinada pelo bairro.</p>
+        <div class="item">
+          <div class="thumb" aria-hidden="true">🍯</div>
+          <div class="item-info">
+            <strong>Mel de flores silvestres</strong>
+            <span>Pote de 500 g · produtor local</span>
+          </div>
+          <div class="qty">
+            <button type="button" id="menos" aria-label="Diminuir quantidade">−</button>
+            <output id="qtd" aria-label="Quantidade">1</output>
+            <button type="button" id="mais" aria-label="Aumentar quantidade">+</button>
+          </div>
+        </div>
+        <div class="total"><span>Total</span><strong id="total">R$ 38,00</strong></div>
+      </div>
+      <div class="box">
+        <h2>Registro de cliques deste teste</h2>
+        <div id="log" role="status" aria-live="polite">Cliques: 0</div>
+        <p class="note" id="resumo">Nenhum clique ainda.</p>
+      </div>
+    </section>
+    <aside class="box" style="flex: 1 1 340px" aria-labelledby="titulo-dados">
+      <h2 id="titulo-dados">Seus dados</h2>
+      <form id="dados" onsubmit="return false">
+        <label for="nome">Nome completo</label>
+        <input type="text" id="nome" name="nome" autocomplete="name" placeholder="Como podemos chamar você?">
+        <label for="email">E-mail</label>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="voce@exemplo.com">
+        <label for="entrega">Forma de entrega</label>
+        <select id="entrega" name="entrega">
+          <option>Retirar no local</option>
+          <option>Entrega no bairro</option>
+        </select>
+        <label for="obs">Observações</label>
+        <textarea id="obs" name="obs" placeholder="Alguma preferência?"></textarea>
+        <label class="check"><input type="checkbox" id="termos"> Concordo em receber o pedido pelo bairro</label>
+        <button type="button" class="continue" id="continuar" aria-label="Continuar">Continuar</button>
+      </form>
+    </aside>
+  </main>
+  <script>
+    (function () {
+      var clicks = 0, qty = 1, unit = 38;
+      var log = document.getElementById('log');
+      var resumo = document.getElementById('resumo');
+      var qtd = document.getElementById('qtd');
+      var total = document.getElementById('total');
+      function brl(v) { return 'R$ ' + v.toFixed(2).replace('.', ','); }
+      function paint() {
+        log.textContent = 'Cliques: ' + clicks;
+        resumo.textContent = clicks ? 'Último clique: ' + clicks : 'Nenhum clique ainda.';
+        qtd.textContent = String(qty);
+        total.textContent = brl(qty * unit);
+      }
+      document.getElementById('mais').addEventListener('click', function () { clicks++; qty++; paint(); });
+      document.getElementById('menos').addEventListener('click', function () { clicks++; qty = Math.max(1, qty - 1); paint(); });
+      document.getElementById('continuar').addEventListener('click', function () {
+        clicks++;
+        paint();
+        resumo.textContent = 'Último clique: ' + clicks + ' · Nome: ' + (document.getElementById('nome').value || '(vazio)') + ' · E-mail: ' + (document.getElementById('email').value || '(vazio)') + ' · Entrega: ' + document.getElementById('entrega').value + ' · Termos: ' + (document.getElementById('termos').checked ? 'sim' : 'não') + ' · Observações: ' + (document.getElementById('obs').value || '(vazio)');
+      });
+    })();
+  </script>
+</body>
+</html>

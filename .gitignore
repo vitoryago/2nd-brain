@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.ruff_cache/
+
+# Native helper built from native/SkydiveNative.swift
+bin/
+
+# Local config and captures
+.env
+*.local
+runs/
+screenshots/
+*.png
+*.jpg
+!assets/*.png
+!assets/*.jpg
+!docs/assets/*.png
+!docs/assets/*.jpg
+
+.DS_Store
+
+# Built macOS app bundle (compiled by scripts/build_app.sh)
+app/Skydive.app/
+app/Resources/AppIcon.icns
