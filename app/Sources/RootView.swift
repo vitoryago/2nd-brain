@@ -511,7 +511,7 @@ struct RootView: View {
             }
             .frame(height: 104)
 
-            WaveformBars(level: model.audioLevel, active: model.phase == .listening && (model.audioLevel > 0.03 || model.isHolding))
+            WaveformBars(level: model.audioLevel, active: model.phase == .listening && (model.audioLevel > 0.12 || model.isHolding))
                 .frame(height: 16)
                 .padding(.top, -6)
 
@@ -583,7 +583,8 @@ struct RootView: View {
     private var micButton: some View {
         let listening = model.phase == .listening || model.phase == .transcribing
         let pressing = model.phase == .idle || model.phase == .listening || model.phase == .speaking
-        let active = model.phase == .listening || model.phase == .transcribing
+        // Rings only animate while there is voice (or the button is held); resting at silence keeps the app light.
+        let active = listening && (model.audioLevel > 0.14 || model.isHolding)
         return ZStack {
             PulseRing(active: active, delay: 0)
             PulseRing(active: active, delay: 0.75)

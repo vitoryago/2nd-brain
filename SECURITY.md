@@ -10,8 +10,9 @@ O Skydive Open Source controla o mouse e o teclado de um computador real. Ele fo
 - **Uma confirmação por tarefa**: a aprovação vale para a tarefa inteira; não é uma aprovação por clique. Isso é uma decisão de usabilidade da versão 0.1 e um ponto a rever.
 - **Sem senhas**: o prompt proíbe digitar senhas, chaves, cartões e códigos. Não há integração com Keychain, preenchimento automático de senha nem leitura do valor de campos de senha (o ajudante nunca lê `AXSecureTextField`). Ainda assim, o modelo pode clicar em um campo de senha por engano se a tarefa parecer inocente; por isso a supervisão humana importa.
 - **Parada**: `stop` no painel/API, `Esc` na página do painel, `Ctrl+C` no Terminal, ou `SIGTERM` encerram o processo. Durante uma chamada de modelo, a parada acontece quando a chamada retorna, antes de qualquer ação.
-- **Takeover**: mover o mouse fisicamente durante uma tarefa ao vivo faz o agente pausar antes do próximo passo. Não é uma interrupção instantânea: uma ação já em andamento pode terminar.
-- **Privacidade**: a captura é feita sob demanda, fica em memória e é enviada só ao provedor configurado. O servidor escuta em `127.0.0.1` e não tem autenticação; qualquer processo local pode chamar a API enquanto ela estiver no ar. Feche o painel quando não estiver usando.
+- **Takeover (opcional)**: no motor puro, `SKYDIVE_TAKEOVER=active` (padrão) pausa antes do próximo passo se o ponteiro está se movendo na checagem; `move` pausa com qualquer mexida; `off` desliga. O aplicativo de voz usa `off` para não interromper o pedido quando você mexe no mouse sem querer. A trava de confirmação continua valendo em qualquer modo. Não é uma interrupção instantânea: uma ação já em andamento pode terminar; use **Parar** ou o botão do microfone.
+- **Privacidade**: a captura é feita sob demanda, fica em memória e é enviada só ao provedor configurado. No aplicativo nativo, o áudio do microfone vai em fluxo para a transcrição da OpenAI; o texto reconhecido e um resumo limitado da conversa (até ~3.400 caracteres) seguem para o provedor do modelo. O histórico fica só na memória do app e não é gravado em disco. O servidor escuta em `127.0.0.1` e não tem autenticação; qualquer processo local pode chamar a API enquanto ela estiver no ar. Feche o painel quando não estiver usando.
+- **Chaves fora do repositório**: o app nativo lê as chaves de variáveis de ambiente ou de `~/.config/skydive/*_key` (arquivos com permissão `600`). Nenhuma chave é gravada no projeto, em capturas ou em logs. O motor local é iniciado pelo app com essas variáveis só no processo filho.
 - **URLs**: só `http` e `https` são aceitos em `open`; `file:`, `javascript:` e outros esquemas são rejeitados.
 
 ## Limitações conhecidas
@@ -20,7 +21,7 @@ O Skydive Open Source controla o mouse e o teclado de um computador real. Ele fo
 - A checagem pelo rótulo só existe no caminho de Acessibilidade (`ax_press`) e depende de o nome do botão dizer o que ele faz. Ícones, botões sem nome, nomes ambíguos (“OK”, “Continuar”, “Sim”) e o caminho por foto continuam sem essa camada; a lista de palavras também não entende contexto nem sequências de passos.
 - O julgamento do modelo não é uma barreira de segurança formal. Ele pode clicar no lugar errado ou ser convencido por texto na tela (prompt injection). Não use para operações bancárias, de saúde, jurídicas ou outras de alto impacto sem revisão humana.
 - O modo `--yes` / `confirmed: true` pula a confirmação inicial. Use só quando uma pessoa já autorizou aquela ação específica.
-- Não há assinatura de código, atualização automática nem auditoria independente nesta versão 0.1.0.
+- Não há assinatura de código com certificado da Apple (o app é assinado localmente de forma ad-hoc), atualização automática nem auditoria independente nesta versão 0.1.0. Ao recompilar o app, o macOS pode pedir para confirmar de novo as permissões de microfone e de tela.
 - O servidor local não usa HTTPS nem token; não exponha a porta para a rede. `SKYDIVE_HOST=0.0.0.0` não é recomendado.
 
 ## Relatando uma vulnerabilidade
@@ -29,4 +30,4 @@ Não abra uma issue pública com detalhes exploráveis. Envie um relato privado 
 
 ## Em inglês, em uma frase
 
-This is an assistive, local-first agent with action-schema validation, keyword-based risk gating on both the task and the pressed button's Accessibility label, human confirmation and mouse takeover. Model judgment is not a hard security boundary; supervise live runs and do not expose the local HTTP server to a network.
+This is an assistive, local-first agent with action-schema validation, keyword-based risk gating on both the task and the pressed button's Accessibility label, human confirmation, and an optional mouse-movement takeover (the native voice app turns the movement pause off but keeps confirmation). In the native app, microphone audio is streamed to OpenAI for transcription and a bounded summary of recent turns goes to the configured model provider. Model judgment is not a hard security boundary; supervise live runs and do not expose the local HTTP server to a network.

@@ -3,11 +3,12 @@ VENV := .venv
 BIN := $(VENV)/bin
 NATIVE := bin/skydive-native
 
-.PHONY: help setup native test demo run serve doctor clean
+.PHONY: help setup native app test demo run serve doctor clean
 
 help:
 	@echo "make setup    cria o ambiente Python e compila o ajudante nativo do Mac"
 	@echo "make native   compila só o ajudante nativo (Swift, sem dependências)"
+	@echo "make app      compila o aplicativo de Mac com voz (app/Skydive.app)"
 	@echo "make test     roda os testes automáticos"
 	@echo "make demo     mostra uma demonstração offline (sem chave, sem clicar em nada)"
 	@echo "make doctor   confere permissões do Mac, chave e modelo"
@@ -24,6 +25,9 @@ native: $(NATIVE)
 $(NATIVE): native/SkydiveNative.swift
 	@mkdir -p bin
 	swiftc -O native/SkydiveNative.swift -o $(NATIVE)
+
+app:
+	scripts/build_app.sh
 
 test: setup
 	"$(BIN)/python" -m pytest

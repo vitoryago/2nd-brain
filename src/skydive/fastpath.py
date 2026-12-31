@@ -274,20 +274,37 @@ def match_fast(task: str) -> Plan | None:
             if "://" not in url or url.lower().startswith(("http://", "https://")):
                 return Plan(actions=[{"type": "open", "target": url}], done=True, source="fast")
 
-    # 6. Open a known application.
-    match = _OPEN_RE.match(folded_full)
+    # 6. Open an application. Natural voice phrasing counts: "abre pra mim o chatGPT, o aplicativo",
+    #    "abre o chatgpt no meu computador", "abrir o aplicativo Slack".
+    polite = r"^(abra|abre|abrir|open|inicie|iniciar|lance|lancar|comece|comecar)\s+(?:para mim|pra mim|para eu)\s+"
+    place = r",?\s+(?:aqui\s+)?(?:no|do)\s+meu\s+(?:computador|mac|pc|notebook)\s*$"
+    marker = r",?\s+(?:o\s+|a\s+|the\s+)?(?:aplicativo|app|programa)(?:\s+de\s+verdade)?\s*$"
+    openable = re.sub(place, "", re.sub(polite, r"\1 ", folded_full, flags=re.IGNORECASE)).strip(" ,")
+    trailing_app = bool(re.search(marker, openable, flags=re.IGNORECASE))
+    if trailing_app:
+        openable = re.sub(marker, "", openable, flags=re.IGNORECASE).strip(" ,")
+    leading_app = openable.startswith((
+        "abra o app ", "abre o app ", "abra o aplicativo ", "abre o aplicativo ",
+        "abrir o app ", "abrir o aplicativo ", "abrir aplicativo ", "open app ", "open the app ",
+    ))
+    match = _OPEN_RE.match(openable)
     if match:
         target = match.group(1)
         target = re.sub(r"^(?:o\s+|a\s+|the\s+)?", "", target).strip()
+        target = re.sub(r"^(?:aplicativo|app|programa)\s+", "", target).strip()
         target = _clean_phrase(target)
         if target in APP_ALIASES:
             return Plan(actions=[{"type": "open", "target": APP_ALIASES[target]}], done=True, source="fast")
-        # "abra o app Slack": explicit app marker allows names we did not list.
-        explicit_app = folded_full.startswith(("abra o app ", "abra o aplicativo ", "abrir o app ", "abrir o aplicativo ", "abrir aplicativo ", "open app ", "open the app "))
+        # "abra o app Slack" / "abre o Slack, o aplicativo": explicit markers allow unlisted names.
         words = target.split()
-        if explicit_app and target and 1 <= len(words) <= 4 and all(re.fullmatch(r"[a-z0-9 .+-]+", w or "") for w in [target]):
+        if (trailing_app or leading_app) and target and 1 <= len(words) <= 4 and all(re.fullmatch(r"[a-z0-9 .+-]+", w or "") for w in words):
             if not any(word in STOP_WORDS for word in words):
-                original_match = re.match(r"^(?:abra|abre|abrir|open|inicie|iniciar|lance|lancar|comece|comecar)\s+(?:o\s+|a\s+|the\s+)?(?:app|aplicativo)\s+(.+)$", original, re.IGNORECASE)
+                prepared = re.sub(place, "", re.sub(polite, r"\1 ", original, flags=re.IGNORECASE)).strip(" ,")
+                prepared = re.sub(marker, "", prepared, flags=re.IGNORECASE).strip(" ,")
+                original_match = re.match(
+                    r"^(?:abra|abre|abrir|open|inicie|iniciar|lance|lancar|comece|comecar)\s+(?:o\s+|a\s+|the\s+)?(?:(?:app|aplicativo|programa)\s+)?(.+)$",
+                    prepared, re.IGNORECASE,
+                )
                 name = _clean_phrase(original_match.group(1)) if original_match else target
                 return Plan(actions=[{"type": "open", "target": name}], done=True, source="fast")
 

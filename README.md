@@ -2,7 +2,7 @@
 
 **Seu computador, no seu ritmo.** Um núcleo aberto e enxuto de controle do computador por texto ou voz, feito para rodar no seu Mac e para ser usado como motor em outras soluções.
 
-O Skydive lê botões e campos pela Acessibilidade do Mac e só tira uma foto quando a janela não oferece controles. Ele fala direto com **OpenRouter, OpenAI e Anthropic (Claude)**, planeja em lotes, executa cliques e digitação de verdade e pede a sua confirmação antes de qualquer ação de risco, inclusive quando o botão tem nome perigoso. Tarefas simples, como rolar a página, abrir um app, trocar de aba ou digitar um texto, funcionam como atalhos instantâneos e **não chamam nenhum modelo**.
+O Skydive lê botões e campos pela Acessibilidade do Mac e só tira uma foto quando a janela não oferece controles. Ele fala direto com **OpenRouter, OpenAI e Anthropic (Claude)**, planeja em lotes, executa cliques e digitação de verdade e pede a sua confirmação antes de qualquer ação de risco, inclusive quando o botão tem nome perigoso. Tarefas simples, como rolar a página, abrir um app, trocar de aba ou digitar um texto, funcionam como atalhos instantâneos e **não chamam nenhum modelo**. No Mac ele tem um **aplicativo nativo** (Swift + SwiftUI): você fala, ele transcreve em tempo real com a OpenAI e já age no computador.
 
 > Versão **0.1.0 (alfa)**. É uma base funcional e testada, não um clone completo do produto da OpenAI. Veja [o que já funciona](#o-que-já-funciona) e [o que ainda não existe](#o-que-ainda-não-existe).
 
@@ -23,6 +23,10 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 
 ## O que já funciona
 
+- **Aplicativo nativo de Mac** (`app/Skydive.app`, Swift + SwiftUI, sem dependências externas): janela flutuante que não rouba o foco do app que você está usando, ícone na barra de menu, botão de microfone grande, conversa em bolhas, cartão de confirmação com botões e respostas faladas com a voz do sistema.
+- **Conversa por voz em tempo real**: enquanto a janela está aberta, o app ouve e detecta quando você para de falar; a fala vai em fluxo para o modelo `gpt-live-transcribe` da OpenAI e o texto aparece enquanto você fala. A mesma conexão de voz é reaproveitada entre falas (sem abrir uma conexão nova a cada pedido). O atalho global **⌥⌘Espaço** (segure para falar) funciona de qualquer app, e também há um campo de texto opcional no ícone de teclado.
+- **Contexto da conversa com limite**: cada fala leva junto as trocas recentes (até 8 mensagens, cada uma encurtada) e um resumo curto das mais antigas, com teto de ~3.400 caracteres. “Não, eu quero o aplicativo” é entendido como correção do pedido anterior, sem estourar a janela de contexto. O histórico fica só na memória, na conversa atual; “Nova conversa” limpa tudo.
+- **Abre o aplicativo instalado, não o site**: pedidos como “abre pra mim o chatGPT, o aplicativo” viram atalho instantâneo que lança o `ChatGPT.app`; quando o nome do pacote tem sufixo (por exemplo `WhatsApp 2.app`), o motor procura o app certo e espera ele vir para a frente antes de observar a tela de novo.
 - **Painel local** em `http://127.0.0.1:8787` com modo **Simular** e modo **Agir no computador**, diário de bordo, prévia da tela, confirmação e botão de parar.
 - **Atalhos instantâneos em português e inglês**: rolar para cima/baixo, topo/fim, nova aba, fechar aba, copiar, colar, salvar, desfazer, selecionar tudo, zoom, abrir apps conhecidos, abrir sites `http(s)` e digitar texto literal.
 - **Agente que lê texto antes de fotos**: a cada passo, o ajudante lista os botões, links, campos e textos da janela em foco pela Acessibilidade do Mac. Se houver controles úteis, o modelo recebe só essa lista em texto, sem foto, e responde com ações por id (`ax_press`, `ax_focus`) ou teclado.
@@ -30,19 +34,20 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 - **Provedores de modelo**: OpenRouter (`qwen/qwen4-35b-a3b`, reserva `openai/gpt-6.1-terra`), OpenAI direto (`gpt-5.4-mini`, reserva `gpt-6.1-terra`) e Anthropic direto (`claude-sonnet-5-5`, reserva `claude-sonnet-5-6`). Cada adaptador aceita o passo só com texto ou com foto e reaproveita a conexão entre chamadas. Em 31/12 os três responderam tarefas reais na janela de teste; veja [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 - **Rápido nos detalhes**: o ajudante nativo fica ligado durante a tarefa (sem abrir um processo a cada foto ou clique), a conexão com o provedor é reaproveitada entre passos, e a pausa entre passos acorda na hora quando você pede para parar. Os tempos de acessibilidade, captura, modelo, ações e pausa aparecem separados por passo.
 - **Confirmação humana** para publicar, enviar, comprar, pagar, apagar, instalar, mexer em conta, senhas ou atalhos perigosos. No caminho por Acessibilidade, o rótulo real do botão também é conferido: “Finalizar compra”, “Pagar agora”, “Enviar” ou “Excluir” disparam a confirmação mesmo numa tarefa escrita de forma inocente, como “clique no botão laranja”. O modelo também pode pedir confirmação por conta própria.
-- **Pausa quando você mexe no mouse** durante uma tarefa ao vivo.
+- **Pausa quando você mexe no mouse (opcional)** durante uma tarefa ao vivo. No motor puro o padrão (`SKYDIVE_TAKEOVER=active`) só pausa se o ponteiro está se movendo no momento da checagem; `move` volta à regra antiga (qualquer mexida) e `off` desliga. O app de voz usa `off` por padrão para terminar o pedido mesmo que você mexa no mouse. A trava de confirmação continua valendo sempre.
 - **Parar** pelo painel, pelo botão, por `Esc` na página, por `Ctrl+C` no Terminal ou por `POST /api/tasks/{id}/stop`.
-- **Voz**: a leitura da resposta final funciona com a voz do Mac (`--voice`) ou do navegador (botão **Voz**). O painel mostra o botão de microfone quando o navegador oferece reconhecimento de voz, mas a captura por microfone ainda não foi validada com fala real nesta versão.
+- **Voz**: o app nativo ouve, transcreve em tempo real, responde por voz (botão de alto-falante liga/desliga) e permite interromper a fala segurando o microfone. No painel web, o botão de microfone usa o reconhecimento do navegador quando disponível; no Terminal, `--voice` lê a resposta final com o comando `say` do Mac.
 - **API local** para criar tarefas, acompanhar eventos, aprovar, cancelar, parar e obter a prévia.
 - **Modo demonstração offline** (`--fake` / `make demo`) sem chave, sem rede e sem tocar na tela.
-- **198 testes automáticos** cobrindo atalhos, planos, segurança, trava pelo rótulo do botão, caminho por Acessibilidade e queda para a foto, laço do agente, tempos por passo, conexão reaproveitada, provedores OpenRouter/OpenAI/Anthropic, fallback de modelo, CLI e API.
+- **213 testes automáticos** cobrindo atalhos, abertura de aplicativos, planos, contexto da conversa, segurança, trava pelo rótulo do botão, caminho por Acessibilidade e queda para a foto, laço do agente, tempos por passo, conexão reaproveitada, provedores OpenRouter/OpenAI/Anthropic, fallback de modelo, CLI e API.
 
 ## O que ainda não existe
 
-- Captura de voz **dentro do núcleo** para o Terminal e fala real no microfone do painel: o botão aparece quando o navegador oferece reconhecimento de voz, mas não foi validado com áudio de microfone nesta versão. No Terminal, a entrada é por texto; a resposta falada já funciona.
-- Áudio e vídeo em tempo real, como no Skydive da OpenAI. Aqui cada passo usa a lista de elementos da Acessibilidade ou uma foto da tela, e o modelo escolhido.
+- Palavra de ativação (“Skydive…”): o app nativo ouve enquanto a janela está aberta e o atalho ⌥⌘Espaço funciona de qualquer app, mas ele não fica escondido esperando uma palavra. Também ainda não há memória entre sessões: o contexto da conversa some quando o app fecha.
+- Captura de voz no Terminal e no painel web: a voz em tempo real existe no aplicativo nativo; o Terminal recebe texto e o painel web depende do reconhecimento do navegador.
+- Áudio e vídeo em tempo real como no Skydive da OpenAI: a voz é transcrita em texto e cada passo de tela usa a lista de elementos da Acessibilidade ou uma foto, com o modelo escolhido.
 - Leitura da página do navegador em texto (DOM) e OCR local: o caminho por Acessibilidade do Mac já existe, mas foi validado só na janela de teste; ainda não medimos como Safari, Chrome, apps Electron e apps nativos de terceiros expõem seus botões. Para compras e formulários no navegador, a página precisa aparecer nessa árvore; se não aparecer, o Skydive volta para a foto.
-- Janela nativa de barra de menu, desenho/ anotações por cima dos apps, ou modo “guia” apontando sem clicar.
+- Desenho ou anotações por cima dos apps, e modo “guia” apontando sem clicar.
 - Suporte a Windows, Linux ou múltiplos monitores (esta versão usa só o monitor principal no macOS).
 - Servidor MCP pronto. A API HTTP já permite integrar; o MCP está no roteiro.
 - Um classificador de risco estatístico. A proteção atual é uma lista de palavras na tarefa e no rótulo do botão pressionado, mais o pedido de confirmação feito pelo modelo. Não é uma garantia contra todos os casos, e o caminho por foto não tem a checagem de rótulo.
@@ -82,6 +87,45 @@ export ANTHROPIC_API_KEY="sua-chave"
 
 O painel abre em `http://127.0.0.1:8787`. Comece no modo **Simular**; quando gostar do plano, troque para **Agir no computador**.
 
+### Aplicativo de Mac com voz
+
+O app nativo fica em `app/Skydive.app` e é compilado sem dependências externas (só Swift e as estruturas do macOS):
+
+```bash
+make app                        # compila app/Skydive.app (Swift + SwiftUI)
+open app/Skydive.app            # abre a janela flutuante e o ícone na barra de menu
+```
+
+Para a voz, ele usa a sua chave da **OpenAI** (`gpt-live-transcribe`); para planejar, usa o provedor configurado no motor (OpenRouter por padrão). O app procura as chaves nas variáveis de ambiente ou em arquivos fora do repositório:
+
+```text
+~/.config/skydive/openai_key       (obrigatória para ouvir e transcrever; também serve de motor OpenAI)
+~/.config/skydive/openrouter_key   (motor no padrão OpenRouter)
+~/.config/skydive/anthropic_key    (motor Anthropic, se for o escolhido)
+```
+
+Cada arquivo contém só a chave, com permissão `600`; nada é gravado dentro do projeto. Se o motor ainda não estiver rodando, o app tenta abri-lo sozinho com `serve` e `SKYDIVE_TAKEOVER=off`. Nesse caso, o macOS pede permissão de **Microfone** para o Skydive e, para controlar a tela, o `Skydive.app` precisa estar ligado em **Acessibilidade** e **Gravação de Tela**. Se o motor já estiver ligado pelo Terminal/OpenBot (com essas permissões dadas a eles), o app só se conecta a ele.
+
+Como usar:
+
+- **Fale**: com a janela aberta, é só falar e fazer uma pausa; ele entende e age. O anel em volta do microfone pulsa quando há voz.
+- **De qualquer app**: segure **⌥⌘Espaço**, fale e solte. A janela não rouba o foco do app que está na frente.
+- **Interromper**: aperte **Parar** enquanto ele age ou fale. Segurar o microfone durante a fala dele também interrompe.
+- **Confirmação**: ações de risco mostram um cartão âmbar com **Pode fazer** e **Cancelar**; só um clique libera.
+- **Botões pequenos**: alto-falante liga/desliga a voz; teclado abre o campo de texto; a orelha liga/desliga a escuta automática; o círculo com X esconde a janela (o Skydive continua na barra de menu). Depois de um “Parei”, aparece **Tentar de novo**, e você também pode dizer “continua”.
+- **Simular ou Agir**: o seletor no topo começa em **Agir**; **Simular** mostra o que seria feito sem clicar.
+
+Testes rápidos sem interface e sem microfone conectado (usam a chave de ~/.config/skydive/openai_key; `--engine` também executa a tarefa no motor local):
+
+```bash
+# Transcreve um WAV PCM16 mono 24 kHz e mede o tempo até o texto final
+./app/Skydive.app/Contents/MacOS/Skydive --selftest-wav minhaFala.wav
+# Injeta um ou mais WAVs no mesmo caminho de escuta automática (VAD + transcrição em fluxo)
+./app/Skydive.app/Contents/MacOS/Skydive --selftest-sim fala1.wav,fala2.wav
+# Grava do microfone de verdade por N segundos (pede permissão ao macOS)
+./app/Skydive.app/Contents/MacOS/Skydive --selftest-mic 5
+```
+
 ### Pelo Terminal
 
 ```bash
@@ -107,8 +151,9 @@ O `skydive doctor` mostra o que está ligado e o que falta. O Terminal (ou o app
 - **Gravação de Tela** para ver o monitor principal.
 - **Acessibilidade** para clicar, digitar e enviar teclas.
 - **Monitoramento de Entrada** para ler teclado e mouse (usado para detectar movimento físico e atalhos).
+- **Microfone** para o aplicativo nativo ouvir e transcrever a sua fala (o pedido aparece na primeira vez que ele abre).
 
-Ligue em **Ajustes do Sistema > Privacidade e Segurança**. Depois de mudar, feche e abra o Terminal de novo. Se você já usa o OpenCode/OpenBot com controle do computador, essas permissões podem já estar dadas ao processo.
+Ligue em **Ajustes do Sistema > Privacidade e Segurança**. O `Skydive.app` usa permissões próprias quando é ele quem inicia o motor; se preferir, deixe o motor ligado pelo Terminal/OpenBot (que já tem as permissões) e abra só o app. Depois de mudar uma permissão, feche e abra o app ou o Terminal de novo. Depois de mudar, feche e abra o Terminal de novo. Se você já usa o OpenCode/OpenBot com controle do computador, essas permissões podem já estar dadas ao processo.
 
 ## Configuração
 
@@ -124,6 +169,10 @@ Tudo tem um padrão e pode ser mudado por variável de ambiente. Veja [.env.exam
 | `SKYDIVE_FALLBACK_MODEL` | padrão do provedor | Sobrescreve o modelo reserva; vazio desliga a reserva. |
 | `SKYDIVE_API_BASE` | padrão do provedor | Endpoint da API; útil para um gateway compatível. |
 | `SKYDIVE_API_KEY_ENV` | padrão do provedor | Nome da variável de ambiente que guarda a chave. |
+| `SKYDIVE_TAKEOVER` | `active` | Pausa por movimento do mouse: `active` só pausa se o ponteiro está em movimento na checagem; `move` pausa com qualquer mexida; `off` desliga. O app de voz usa `off`. |
+| `SKYDIVE_TRANSCRIBE_MODEL` | `gpt-live-transcribe` | Modelo de voz do app nativo (transcrição em fluxo pela OpenAI). |
+| `SKYDIVE_VAD_SILENCE_MS` | `420` | Silêncio (em ms) que encerra a fala no app nativo; de 250 a 1500. |
+| `SKYDIVE_CONFIG_DIR` | `~/.config/skydive` | Onde o app nativo procura `openai_key`, `openrouter_key` etc. |
 | `SKYDIVE_AX` | `auto` | `auto` lê botões e campos pela Acessibilidade e só tira foto se não houver controles úteis; `vision` força a foto em todo passo; `off` desliga a leitura por Acessibilidade. |
 | `SKYDIVE_REASONING` | `low` | Esforço de raciocínio: `low`, `medium`, `high` ou `off`. |
 | `SKYDIVE_ROUTING` | `throughput` | Preferência de rota do OpenRouter: `throughput`, `price`, `latency` ou `off`. |
@@ -194,8 +243,8 @@ A referência completa de endpoints, estados e exemplos em JavaScript está em [
 
 - **Simular é o padrão** no Terminal e no painel. `--live` e o botão **Agir no computador** são escolhas explícitas.
 - **Confirmação antes de risco**: tarefas que mencionam enviar, publicar, comprar, pagar, transferir, apagar, instalar, senhas, cartão e afins param antes de qualquer ação ao vivo. No caminho por Acessibilidade, o rótulo real do botão a pressionar também é conferido; botões sem nome não são oferecidos. O modelo também é instruído a pedir confirmação e nunca digitar senhas, e o ajudante nunca lê o valor de campos de senha.
-- **Você no comando**: mexer no mouse durante a tarefa ao vivo pausa o agente; `Parar`/`Esc`/`Ctrl+C` encerram. Se você pedir para o modelo fazer algo que exige uma decisão sua, ele pergunta em vez de adivinhar.
-- **Privacidade**: o que sai para o provedor do modelo é uma de duas coisas: a foto reduzida para cerca de 1280 px de largura, quando o passo é por visão, ou a lista em texto dos botões, campos e textos visíveis da janela, quando o passo é por Acessibilidade (o valor de campos de senha nunca é lido). Nada disso é gravado em disco pelo Skydive, e só vai para o provedor configurado. O servidor escuta só em `127.0.0.1`.
+- **Você no comando**: no motor puro, mexer no mouse durante uma tarefa ao vivo pausa o agente (modo `active`); o app de voz desliga essa pausa para terminar o pedido, mas `Parar`, o botão de interromper no microfone, `Esc` e `Ctrl+C` encerram na hora. Se você pedir algo que exige uma decisão sua, ele pergunta em vez de adivinhar.
+- **Privacidade**: no app nativo, o áudio da sua fala é enviado em fluxo para a transcrição da OpenAI e o texto reconhecido (com o contexto limitado da conversa) vai para o provedor do modelo escolhido. O histórico da conversa fica só na memória do app e não é gravado em disco. Para o modelo, o que sai é uma de duas coisas: a foto reduzida para cerca de 1280 px de largura, quando o passo é por visão, ou a lista em texto dos botões, campos e textos visíveis da janela, quando o passo é por Acessibilidade (o valor de campos de senha nunca é lido). Nada disso é gravado em disco pelo Skydive, e só vai para o provedor configurado. O servidor escuta só em `127.0.0.1`.
 - **Limites conhecidos**: a proteção de risco é baseada em palavras na tarefa e, no caminho por Acessibilidade, no rótulo do botão, além do julgamento do modelo. Ela pode errar para mais (pedir confirmação sem precisar) ou para menos (não reconhecer uma ação perigosa descrita de forma indireta, um ícone sem nome ou um botão chamado apenas “OK”). Use o modo Agir com supervisão, principalmente nas primeiras vezes. `--yes` pula a confirmação e só deve ser usado por quem já recebeu aprovação para a ação.
 
 Mais detalhes em [SECURITY.md](SECURITY.md).
@@ -230,7 +279,7 @@ Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Medições desta versão
 
-Máquina de teste: Apple M4 Pro, 48 GB de RAM, macOS 26.7.3, tela principal de 1512 × 982 pontos. Números de 30 e 31/12/2026; são medições locais, não um ranking universal. As linhas de captura, atalhos e da comparação antes/depois são de 30/12 às 18h06; as de Acessibilidade, das 18h21 às 18h23; as de provedores e modelos, de 31/12.
+Máquina de teste: Apple M4 Pro, 48 GB de RAM, macOS 26.7.3, tela principal de 1512 × 982 pontos. Números de 30 e 31/12/2026; são medições locais, não um ranking universal. As linhas de captura, atalhos e da comparação antes/depois são de 30/12 às 18h06; as de Acessibilidade, das 18h21 às 18h23; as de provedores, modelos, voz e app nativo, de 31/12.
 
 | O quê | Resultado |
 | --- | --- |
@@ -245,6 +294,10 @@ Máquina de teste: Apple M4 Pro, 48 GB de RAM, macOS 26.7.3, tela principal de 1
 | Clicar no botão e escrever no campo: caminho por foto, 3 rodadas | mediana 4,17 s, pior 12,27 s, acertos 1/3 (o texto entrou; nas outras o clique errou o alvo) |
 | Clicar no botão e escrever no campo: caminho por Acessibilidade, 3 rodadas | mediana **2,98 s**, pior **3,36 s**, acertos **3/3**, 2 chamadas por rodada, nenhuma foto |
 | Escrever no campo só com texto (3 rodadas, 31/12): Qwen no OpenRouter · Claude Sonnet 5.5 · GPT-5.4 mini | mediana **1,82 s** · **2,58 s** · **2,91 s**; acertos **3/3** nos três |
+| Voz em tempo real (`gpt-live-transcribe`, 5 frases em WAV): 1º texto parcial | **1,15 a 1,25 s** depois de o áudio começar |
+| Voz em tempo real: texto final depois do fim da fala | **0,64 a 0,84 s** (mediana ~0,77 s) |
+| App nativo, escuta automática simulada com dois WAVs na mesma sessão (31/12) | sessão pronta em **1,0 s** uma vez; texto final **777 ms** e **773 ms** após o commit, sem nova conexão na segunda fala; silêncio que encerra a fala: 420 ms |
+| Atalho de voz “Abre pra mim o chatGPT, o aplicativo.” com o app nativo | **780 ms** no total, **0 chamadas ao modelo**, ChatGPT.app na frente |
 | `role para baixo` simulado no servidor já ligado (primeira versão) | 75 ms de núcleo, 111 ms de ponta a ponta no HTTP |
 | `pressione esc` ao vivo no servidor já ligado (primeira versão) | 207 ms de núcleo, 216 ms de ponta a ponta no HTTP |
 | Uma chamada ao modelo `qwen/qwen4-35b-a3b` (visão, JSON, `reasoning=low`) | mediana **1,14 s** em 6 chamadas de triagem (0,95 a 1,58 s) |
@@ -259,7 +312,7 @@ Os testes ao vivo usaram uma janela de teste própria; o registro da janela conf
 make test
 ```
 
-Roda 198 testes sem rede, sem chave e sem tocar na tela. Para testar de verdade o ajudante nativo em uma janela segura, veja `tests/SkydiveTestLab.swift`, `scripts/live_sandbox_test.sh`, `scripts/bench_live_ab.py`, `scripts/bench_live_ax.py` e [CONTRIBUTING.md](CONTRIBUTING.md).
+Roda 213 testes sem rede, sem chave e sem tocar na tela. Para testar de verdade o ajudante nativo em uma janela segura, veja `tests/SkydiveTestLab.swift`, `scripts/live_sandbox_test.sh`, `scripts/bench_live_ab.py`, `scripts/bench_live_ax.py` e [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença e créditos
 
@@ -269,4 +322,4 @@ Código original sob licença [MIT](LICENSE). O projeto não é afiliado à Open
 
 ### English in brief
 
-Skydive Open Source is a small, MIT-licensed, local-first computer-use core for macOS. Instant shortcuts (scroll, tabs, typing, opening apps/URLs) never call a model. For everything else it first reads the front window's buttons, fields and labels as text through macOS Accessibility and asks the model to plan from that list with no screenshot and no image tokens; only when the window exposes no usable controls does it fall back to a downscaled screenshot. It speaks directly to OpenRouter, OpenAI and Anthropic (Claude) with per-provider default and fallback models (`--provider` switches between them). It runs batches of up to four actions through one long-lived Swift helper and reuses the provider connection between steps. It stops for human confirmation before risky actions, and on the Accessibility path it also checks the real label of the button being pressed, so "Finalizar compra" or "Pagar agora" asks first even when the task sounds harmless. It ships with a local web console and HTTP API so other tools can embed the same engine. See [Quick start](#começo-rápido) for the commands; docs are in Portuguese.
+Skydive Open Source is a small, MIT-licensed, local-first computer-use core for macOS. Instant shortcuts (scroll, tabs, typing, opening apps/URLs) never call a model. For everything else it first reads the front window's buttons, fields and labels as text through macOS Accessibility and asks the model to plan from that list with no screenshot and no image tokens; only when the window exposes no usable controls does it fall back to a downscaled screenshot. It speaks directly to OpenRouter, OpenAI and Anthropic (Claude) with per-provider default and fallback models (`--provider` switches between them). On macOS it also ships as a native SwiftUI app (floating panel plus menu bar item): hold ⌥⌘Space or simply talk while its window is open; speech streams through OpenAI `gpt-live-transcribe` over one reused connection, the transcript plus a bounded summary of recent turns goes to the local engine, and actions or confirmations appear in the conversation. Risky steps still wait for a button; the native app keeps acting even if the mouse moves idly. It runs batches of up to four actions through one long-lived Swift helper and reuses the provider connection between steps. It stops for human confirmation before risky actions, and on the Accessibility path it also checks the real label of the button being pressed, so "Finalizar compra" or "Pagar agora" asks first even when the task sounds harmless. It ships with a local web console and HTTP API so other tools can embed the same engine. See [Quick start](#começo-rápido) for the commands; docs are in Portuguese.

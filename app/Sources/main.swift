@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 let arguments = CommandLine.arguments
-if arguments.contains("--selftest-wav") || arguments.contains("--selftest-mic") {
+if arguments.contains("--selftest-wav") || arguments.contains("--selftest-mic") || arguments.contains("--selftest-sim") {
     SelfTest.run()
 }
 

@@ -160,9 +160,9 @@ final class EngineSupervisor {
         if let value = LocalConfig.openRouterKey { env["OPENROUTER_API_KEY"] = value }
         if let value = LocalConfig.openAIKey { env["OPENAI_API_KEY"] = value }
         if let value = LocalConfig.anthropicKey { env["ANTHROPIC_API_KEY"] = value }
-        // The voice app prefers the nicer takeover rule (pause when the person is actually
-        // moving the mouse, not when it happened to shift once while idle).
-        if env["SKYDIVE_TAKEOVER"] == nil { env["SKYDIVE_TAKEOVER"] = "active" }
+        // The voice assistant must keep its promise even if the person idly moves the mouse while
+        // listening. Risky actions still need confirmation; cursor-move takeover stays opt-in.
+        if env["SKYDIVE_TAKEOVER"] == nil { env["SKYDIVE_TAKEOVER"] = "off" }
         if env["SKYDIVE_PROVIDER"] == nil || env["SKYDIVE_PROVIDER"]!.isEmpty {
             if env["OPENROUTER_API_KEY"] != nil { env["SKYDIVE_PROVIDER"] = "openrouter" }
             else if env["OPENAI_API_KEY"] != nil { env["SKYDIVE_PROVIDER"] = "openai" }

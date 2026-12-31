@@ -199,6 +199,8 @@ enum SelfTest {
         listener.onSpeechEnd = { print(String(format: "[auto] fim da fala detectado +%.0f ms", Date().timeIntervalSince(started) * 1000)) }
         listener.onFinal = { text, latency in
             box.recordFinal(text: text, latency: latency)
+            // Emulate the app: after handling a reply it resumes the same paused session.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { listener.resumeCapture() }
         }
         listener.onFailure = { message in
             box.recordFailure(message)

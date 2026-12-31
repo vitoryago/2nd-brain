@@ -36,7 +36,7 @@ flowchart TD
 | `src/skydive/fastpath.py` | Reconhecer comandos instantâneos em português e inglês e descrevê-los em linguagem simples. |
 | `src/skydive/safety.py` | Validar o JSON do modelo, resolver ids de elementos, limitar coordenadas e ações, detectar risco por palavra da tarefa, por atalho e pelo rótulo real do botão pressionado. |
 | `src/skydive/models.py` | Tipos de dados (`Plan`, `Frame`, `AgentResult`). |
-| `src/skydive/config.py` | Configuração por variáveis de ambiente e padrões por provedor (`PROVIDER_SPECS`). |
+| `src/skydive/config.py` | Configuração por variáveis de ambiente, padrões por provedor (`PROVIDER_SPECS`) e modo de takeover (`SKYDIVE_TAKEOVER`). |
 | `src/skydive/planner.py` | Prompt do sistema, adaptadores OpenRouter/OpenAI (chat completions) e Anthropic (Messages API), fábrica `build_planner`, fallback e planejadores de demonstração/teste. |
 | `src/skydive/screen.py` | Ajudante nativo, leitura e ações por Acessibilidade, captura de tela, conversão de coordenadas, `open`, e uma tela falsa para testes offline. |
 | `src/skydive/agent.py` | Laço observar → planejar → confirmar → agir → verificar; takeover; parada; eventos e tempos. |
@@ -45,7 +45,9 @@ flowchart TD
 | `src/skydive/cli.py` | Comandos `run`, `serve`, `doctor`, `demo`, `version`. |
 | `native/SkydiveNative.swift` | Acessibilidade (`ax`, `ax_press`, `ax_focus`), captura com ScreenCaptureKit e eventos de mouse/teclado com CoreGraphics. |
 | `tests/SkydiveTestLab.swift` | Janela flutuante de teste que registra cliques, texto, Enter e rolagem em um arquivo temporário. |
-| `tests/` | 198 testes automáticos com `pytest`, sem rede e sem chave; inclui `fixtures/loja.html` para ler uma página local no Chrome. |
+| `app/Sources/*.swift` | Aplicativo nativo de Mac: painel flutuante, captura de voz em fluxo (`gpt-live-transcribe`), conversa, contexto limitado, fala e cliente do motor local. |
+| `scripts/build_app.sh` | Compila `app/Sources/*.swift` em `app/Skydive.app` (assinatura local ad-hoc, sem dependências). |
+| `tests/` | 213 testes automáticos com `pytest`, sem rede e sem chave; inclui `fixtures/loja.html` para ler uma página local no Chrome. |
 
 ## O laço do agente
 
@@ -132,6 +134,26 @@ O que a trava **não** resolve: interpretar o significado profundo de uma tarefa
 - **Outra solução**: a API HTTP já expõe o ciclo completo, incluindo a trava de confirmação pelo rótulo do botão. Um adaptador MCP fino pode envolver os mesmos endpoints.
 - **Voz**: o painel usa a API de reconhecimento do navegador quando disponível. O próximo passo é captura local no Mac (por exemplo, Whisper ou Speech framework) dentro do próprio núcleo.
 
+## Aplicativo nativo e conversa por voz
+
+```mermaid
+flowchart LR
+    M[Microfone] --> V[VAD local: fala e silêncio de 420 ms]
+    V --> W[WebSocket OpenAI Realtime: gpt-live-transcribe]
+    W --> T[Texto parcial e final]
+    T --> C[Contexto limitado: 8 mensagens + resumo]
+    C --> E[Motor local POST /api/tasks]
+    E --> L[Planejar, confirmar, agir]
+    L --> U[Janela nativa: bolhas, ações, confirmação]
+    U --> F[Voz do sistema, opcional]
+```
+
+- **Uma conexão de voz por sessão**: o `VoiceListener` mantém o motor de áudio e o WebSocket abertos. Enquanto o app pensa, age ou fala, ele fica pausado e descarta o som (inclusive a própria voz); ao voltar a ouvir, usa a mesma conexão. Um silêncio de 420 ms depois da fala encerra o turno (`SKYDIVE_VAD_SILENCE_MS` ajusta). O modelo `gpt-live-transcribe` não tem detecção de turno no servidor, então o commit é nosso.
+- **Painel que não rouba o foco**: a janela é um `NSPanel` não ativante e flutuante, com ícone na barra de menu. O app é acessório (sem ícone no Dock). Quando você fala com a janela aberta, o app que está na frente continua sendo o alvo da Acessibilidade; o atalho global ⌥⌘Espaço usa `RegisterEventHotKey` (Carbon) e não exige permissão extra.
+- **Contexto com teto**: o app mantém `dialogue` (só falas da pessoa e respostas do Skydive; ações e erros ficam de fora). `buildContext` corta cada mensagem recente em 340 caracteres, limita as mensagens antigas a um resumo de 520 caracteres e o bloco inteiro a ~3400 caracteres. O motor valida `context` até 4000 caracteres. O planejador recebe `CONVERSA RECENTE` antes de `[NOVA MENSAGEM DA PESSOA]`; atalhos, histórico da tarefa e trava de risco continuam olhando só a mensagem nova.
+- **Abrir aplicativos**: o atalho local entende frases naturais (“abre pra mim o chatGPT, o aplicativo”, “abre o chatgpt no meu computador”). O `open_target` espera o app aberto vir para a frente (até 2,6 s, conferindo por `lsappinfo`) antes de o planejador olhar a tela de novo. Se `open -a Nome` falha porque o pacote tem sufixo (`WhatsApp 2.app`), ele procura o `.app` por nome normalizado. O prompt também proíbe trocar o app por um site.
+- **Takeover**: no motor puro, `SKYDIVE_TAKEOVER=active` (padrão) pausa só quando o ponteiro está em movimento na checagem; `move` restaura a regra antiga; `off` desliga. O app de voz abre o próprio motor com `off`, e a trava de confirmação continua igual.
+
 ## Estrutura de pastas
 
 ```text
@@ -140,10 +162,25 @@ skydive/
 ├── LICENSE
 ├── Makefile
 ├── pyproject.toml
+├── app/
+│   ├── Resources/Info.plist
+│   └── Sources/
+│       ├── main.swift
+│       ├── AppDelegate.swift
+│       ├── AppModel.swift
+│       ├── RootView.swift
+│       ├── EngineClient.swift
+│       ├── Transcriber.swift
+│       ├── AudioCapture.swift
+│       ├── VoiceListener.swift
+│       ├── SpeechSpeaker.swift
+│       ├── SelfTest.swift
+│       └── Models.swift
 ├── native/SkydiveNative.swift
 ├── scripts/bench_local.py
 ├── scripts/bench_live_ab.py
 ├── scripts/bench_live_ax.py
+├── scripts/build_app.sh
 ├── src/skydive/
 │   ├── agent.py
 │   ├── cli.py
@@ -163,6 +200,7 @@ skydive/
 │   ├── test_cli.py
 │   ├── test_config.py
 │   ├── test_fastpath.py
+│   ├── test_open_app.py
 │   ├── test_planner.py
 │   ├── test_safety.py
 │   └── test_server.py

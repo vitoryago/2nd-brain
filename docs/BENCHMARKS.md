@@ -304,6 +304,59 @@ Numa primeira série sem proteção de foco, a janela de teste perdeu a frente n
 
 Essas medições têm 3 rodadas por modelo, uma janela de teste e uma máquina compartilhada; servem para escolher padrões razoáveis, não para coroar um modelo. A latência de rede variou bastante entre rodadas, e os tokens e o custo em dólar não foram anotados nesta comparação.
 
+## Aplicativo nativo, voz e contexto (31/12)
+
+Depois de o app de Mac existir, medimos a voz com o mesmo critério das outras tabelas: chamadas reais às contas do dono do projeto, sem gravar chaves. As frases de teste foram geradas com a voz Luciana do Mac (`say`) em português, para cinco comandos diferentes, e converteram-se para PCM 16 bits, mono, 24 kHz.
+
+### Qual modelo de transcrição usar
+
+O endpoint `/v1/audio/transcriptions` aceitou `gpt-4o-mini-transcribe`, `gpt-4o-transcribe`, `gpt-transcribe` e `whisper-1`; `gpt-live-transcribe` só existe no endpoint de tempo real (`wss://api.openai.com/v1/realtime?intent=transcription`). Cada modelo recebeu as 5 frases em duas séries de 10 chamadas, conexão HTTPS reaproveitada. A mediana da segunda série:
+
+| Modelo | Como devolve o texto | Mediana por chamada | Pior | Observação |
+| --- | --- | ---: | ---: | --- |
+| `gpt-4o-mini-transcribe` | lote | **0,54 s** | 1,08 s | Mais rápido no lote; erra nomes raros (“Skydive voz teste” virou “skdivvosteste”) |
+| `gpt-transcribe` | lote | 0,64 s | 1,29 s | Também rápido; variou mais entre frases |
+| `gpt-4o-transcribe` | lote | 0,67 s | 1,99 s | Melhor em algumas frases, mas com cauda longa |
+| `whisper-1` | lote | 1,59 s | 2,31 s | Mais lento e ainda acrescentou “O” no meio de uma frase |
+| `gpt-live-transcribe` | fluxo (WebSocket) | final 0,64 a 0,84 s após o commit | — | Parciais já chegam **1,15 a 1,25 s** depois de o áudio começar, enquanto a pessoa fala |
+
+Escolhemos o **`gpt-live-transcribe`** para o app: além de o texto final chegar na mesma faixa do melhor modelo em lote, ele mostra o texto aparecendo durante a fala e precisa de um único commit no fim. Como esse modelo não aceita `turn_detection` (“Turn detection is not supported for this transcription model”), a detecção de fim de fala é local: o app mede o volume, guarda ~280 ms de pré-roll e encerra o turno após 420 ms de silêncio. Testamos também `gpt-4o-transcribe` no mesmo WebSocket com `server_vad`; o texto parcial só começava por volta de 1,3 s e o final chegava ~1,6 s depois, então ficou de fora.
+
+Sobre a precisão: as quatro primeiras frases saíram certas; só a frase que continha o nome inventado “Skydive voz teste” foi escrita de formas diferentes pelos modelos, mesmo com a palavra “Skydive” numa lista de vocabulário no `prompt`. Isso é limitação do teste sintético e do nome fora do comum, não uma promessa de erro zero.
+
+### Do microfone ao texto final, reutilizando a mesma sessão
+
+O teste `--selftest-sim` injeta WAVs no mesmo caminho de escuta automática do app (VAD + `VoiceListener` + `RealtimeTranscriber`), sem microfone. Dois clipes seguidos na mesma sessão: “Role a página para baixo.” (1,8 s) e “Abra o Spotify e toque a minha playlist favorita.” (3,2 s).
+
+| Medição | Resultado |
+| --- | --- |
+| Conexão da sessão de transcrição | **~1,0 s** para a primeira fala (aberta enquanto o app está ouvindo) |
+| Final da 1ª fala depois do commit | **777 ms** (fim da fala detectado 420 ms após o silêncio) |
+| Final da 2ª fala depois do commit | **773 ms**, sem nova conexão nem novo “session.updated” |
+| Parciais observados | 5 parciais na 1ª frase, 8 na 2ª, começando ~1,2 s após o começo do áudio |
+
+Antes dessas medições, a primeira versão do app abria uma conexão nova a cada fala e só voltava a ouvir depois da resposta falada; isso somava mais de um segundo por pedido. A versão final mantém a conexão aberta e pausa a captura enquanto pensa, age ou fala. A escuta também é pausada quando não há som para economizar bateria: o medidor de nível só atualiza a janela quando o volume passa de um piso (~0,02 em RMS).
+
+### Atalho de voz para abrir o aplicativo
+
+O pedido “Abre pra mim o chatGPT, o aplicativo.” foi enviado ao motor local em modo ao vivo, com a janela do motor já ligada. O resultado pelo `GET /api/tasks/{id}`:
+
+- **status `done` em 780 ms**, `fast_path: true`, **nenhuma chamada ao modelo**;
+- ação `Abrir o app ChatGPT`; o `open_target` esperou o app vir para a frente e o `lsappinfo front` confirmou `ChatGPT` como app ativo;
+- no mesmo teste, `open_target("Calculator")` levou **0,66 s** até o Calculator estar na frente.
+
+Antes do ajuste, essa frase caía no modelo: o plano abria o app, mas a observação seguinte ainda via a janela antiga (o app aberto demorava mais de 900 ms para ficar na frente) e o modelo pedia desculpas ou fazia uma pergunta extra. Agora o atalho resolve casos naturais (“abre pra mim …, o aplicativo”, “abre … no meu computador”) e o `open_target` só devolve o controle quando o app chega à frente (ou depois de 2,6 s).
+
+### Contexto e memória
+
+O app passou a mandar, junto de cada fala, um bloco de contexto com as últimas 8 mensagens (cada uma cortada em 340 caracteres) e um resumo das mais antigas limitado a 520 caracteres; o bloco todo fica em torno de 3.400 caracteres e o servidor recusa acima de 4.000. O motor coloca esse bloco antes da mensagem nova apenas no prompt do planejador; atalhos e a trava de risco olham só o texto novo. A memória fica na sessão atual e é apagada em “Nova conversa” ou ao fechar o app. Cobertura automática: `test_context_goes_only_to_the_planner_and_not_to_safety_or_fastpath`, `test_open_a_shortcut_with_context_never_adds_risk_from_old_turns` e o teste de API para `context` inválido ou longo demais.
+
+### O que ainda não foi medido na voz
+
+- **Latência percebida com fala real** de ponta a ponta (microfone físico → ação → resposta): os testes com o microfone confirmaram que o app ouve e transcreve a sua voz em tarefas reais, mas os números de latência acima são do caminho simulado com WAV.
+- **Ruído ambiente alto, vozes distantes e sotaques**: o limiar do VAD foi ajustado para uma sala silenciosa. Ainda não há cancelamento de eco; por isso o app para de ouvir enquanto fala.
+- **Palavra de ativação e memória persistente**: não existem nesta versão. O app só ouve com a janela aberta ou enquanto o atalho ⌥⌘Espaço estiver pressionado.
+
 ## O que não foi medido
 
 - Comparação com o Skydive da OpenAI, Freefall, Opensky ou DeskDive nas mesmas tarefas.

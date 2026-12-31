@@ -45,14 +45,26 @@ Corpo JSON:
 
 | Campo | Obrigatório | Descrição |
 | --- | --- | --- |
-| `task` | sim | Texto de 1 a 2000 caracteres. |
+| `task` | sim | Texto de 1 a 2000 caracteres. É a mensagem nova; atalhos e checagens de risco olham só para ela. |
 | `mode` | não | `"dry_run"` (padrão) ou `"live"`. Em `dry_run`, o primeiro lote é mostrado mas nada é executado. |
 | `max_steps` | não | Inteiro de 1 a 40; padrão da configuração (12). |
 | `confirmed` | não | `true` pula a confirmação inicial de risco. Use só quando quem chamou já obteve aprovação humana para aquela ação. |
+| `context` | não | Texto de até 4000 caracteres com turnos anteriores da conversa (quem falou e o quê). O planejador recebe esse bloco antes da mensagem nova para entender correções e continuações; atalhos e trava de risco continuam usando só `task`. O app nativo limita esse texto a ~3400 caracteres (até 8 mensagens recentes mais um resumo curto das antigas). |
 
 Resposta `202 Accepted` com o snapshot inicial da tarefa, incluindo `id`. Início imediato; acompanhe por `GET /api/tasks/{id}`.
 
 Erros: `400` para campo inválido, `409` se já houver tarefa ativa, `413` para corpo acima de 64 KB.
+
+
+Exemplo com contexto de conversa (o app nativo envia assim):
+
+```json
+{
+  "task": "não, eu quero o aplicativo",
+  "mode": "live",
+  "context": "Mensagens recentes:\nPessoa: abra o ChatGPT\nSkydive: abri o site chatgpt.com no Chrome"
+}
+```
 
 ### `GET /api/tasks/{id}`
 

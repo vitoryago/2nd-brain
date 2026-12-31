@@ -53,7 +53,7 @@ final class VoiceListener {
         if let raw = ProcessInfo.processInfo.environment["SKYDIVE_VAD_SILENCE_MS"], let value = Double(raw), value >= 250, value <= 1500 {
             return value / 1000.0
         }
-        return 0.46
+        return 0.42
     }
 
     init(apiKey: String, model: String, prompt: String, holdAtStart: Bool = false, simulated: Bool = false) {
@@ -334,16 +334,16 @@ final class VoiceListener {
             notifyUI { $0.onLevel?(displayed) }
             return
         }
-        // Silence (or very low room noise) never needs a UI update: the view can rest at zero
-        // instead of redrawing many times a second while the person is not speaking.
-        if displayed < 0.10 {
+        // Room noise never needs a UI update: the view rests at zero instead of redrawing
+        // many times a second while the person is not speaking (raw level below ~0.02).
+        if displayed < 0.22 {
             if lastDisplayedLevel > 0 {
                 lastDisplayedLevel = 0
                 notifyUI { $0.onLevel?(0) }
             }
             return
         }
-        if now.timeIntervalSince(lastLevelNotify) < 0.07 { return }
+        if now.timeIntervalSince(lastLevelNotify) < 0.085 { return }
         lastLevelNotify = now
         lastDisplayedLevel = displayed
         notifyUI { $0.onLevel?(displayed) }

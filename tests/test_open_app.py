@@ -28,7 +28,10 @@ def test_resolve_app_bundle_handles_exact_names_and_suffixes(tmp_path):
 
 
 def test_fast_shortcut_opens_installed_app_not_a_website():
-    for phrase in ("abra o ChatGPT", "abre o chat GPT", "abrir o aplicativo ChatGPT"):
+    for phrase in (
+        "abra o ChatGPT", "abre o chat GPT", "abrir o aplicativo ChatGPT", "abre para mim o aplicativo ChatGPT",
+        "Abre pra mim o chatGPT, o aplicativo.", "abre o chatgpt no meu computador",
+    ):
         plan = match_fast(phrase)
         assert plan is not None and plan.source == "fast", phrase
         assert plan.actions == [{"type": "open", "target": "ChatGPT"}], phrase

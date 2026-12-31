@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import select
 import shutil
 import struct
@@ -29,6 +30,20 @@ def _fold_app_name(value: str) -> str:
 
     decomposed = unicodedata.normalize("NFKD", value)
     return "".join(ch for ch in decomposed if ch.isalnum()).lower()
+
+
+def frontmost_app_name() -> str:
+    """Display name of the app on top right now, via lsappinfo (no extra permissions needed)."""
+
+    try:
+        front = subprocess.run(["/usr/bin/lsappinfo", "front"], capture_output=True, text=True, timeout=2).stdout.strip()
+        if not front:
+            return ""
+        info = subprocess.run(["/usr/bin/lsappinfo", "info", "-only", "name", front], capture_output=True, text=True, timeout=2).stdout
+        match = re.search(r'"(?:LSDisplayName|name)"\s*=\s*"([^"]+)"', info)
+        return match.group(1) if match else ""
+    except Exception:
+        return ""
 
 
 def resolve_app_bundle(name: str, folders: list[str] | None = None) -> str | None:
@@ -427,27 +442,40 @@ class MacScreen:
 
     def open_target(self, target: str) -> None:
         is_url = target.lower().startswith(("http://", "https://"))
+        before = "" if is_url else frontmost_app_name()
         command = ["/usr/bin/open", target] if is_url else ["/usr/bin/open", "-a", target]
         try:
             proc = subprocess.run(command, capture_output=True, text=True, timeout=10)
         except subprocess.TimeoutExpired:
             raise PlanExecutionError("O app ou site demorou demais para abrir.") from None
+        bundle = None
         if proc.returncode != 0 and not is_url:
             # "open -a WhatsApp" fails when the bundle is named "WhatsApp 2.app". Try the real bundle.
             bundle = resolve_app_bundle(target)
             if bundle:
                 try:
-                    retry = subprocess.run(["/usr/bin/open", "-a", bundle], capture_output=True, text=True, timeout=10)
+                    proc = subprocess.run(["/usr/bin/open", "-a", bundle], capture_output=True, text=True, timeout=10)
                 except subprocess.TimeoutExpired:
                     raise PlanExecutionError("O app demorou demais para abrir.") from None
-                if retry.returncode == 0:
-                    return
-                proc = retry
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout or "").strip().splitlines()
             message = detail[0] if detail else "o macOS não conseguiu abrir"
             kind = "site" if is_url else "aplicativo"
             raise PlanExecutionError(f"Não consegui abrir o {kind} “{target}”: {message}")
+        if not is_url:
+            # Do not let the planner observe the old front window while the opened app is still coming
+            # forward. Wait until macOS activates it (usually 0.3-1.2 s), then give its window a beat.
+            wanted = {_fold_app_name(target), _fold_app_name(Path(bundle).stem if bundle else target)}
+            wanted.discard("")
+            deadline = time.monotonic() + 2.6
+            while time.monotonic() < deadline:
+                front = frontmost_app_name()
+                folded = _fold_app_name(front)
+                matches = any(folded == item or item in folded or folded in item for item in wanted)
+                if front and matches and (front != before or bool(folded)):
+                    time.sleep(0.35)
+                    return
+                time.sleep(0.12)
 
 
 class FakeScreen:
