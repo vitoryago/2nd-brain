@@ -75,8 +75,8 @@ def test_desktop_window_smoke():
         pass
     result = subprocess.run(
         [sys.executable, "-m", "bro.desktop", "--smoke"],
-        cwd=ROOT, capture_output=True, text=True, timeout=30,
-        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=30,
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONUTF8": "1"},
     )
     assert result.returncode == 0, result.stderr + result.stdout
     assert "desktop smoke ok" in result.stdout
