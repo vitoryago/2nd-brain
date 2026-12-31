@@ -1,19 +1,19 @@
 #!/bin/bash
-# Compila o aplicativo nativo do Skydive para macOS (Swift + SwiftUI, sem dependências externas).
+# Compila o aplicativo nativo do Vigia para macOS (Swift + SwiftUI, sem dependências externas).
 # Uso: scripts/build_app.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/app/Skydive.app"
+APP="$ROOT/app/Vigia.app"
 SOURCES=("$ROOT"/app/Sources/*.swift)
 ARCH="$(uname -m)"
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-echo "Compilando Skydive.app para $ARCH…"
+echo "Compilando Vigia.app para $ARCH…"
 swiftc -O -swift-version 5 \
     -target "$ARCH-apple-macos14.0" \
     -framework AppKit -framework SwiftUI -framework AVFoundation -framework Carbon \
-    -o "$APP/Contents/MacOS/Skydive" \
+    -o "$APP/Contents/MacOS/Vigia" \
     "${SOURCES[@]}"
 
 cp "$ROOT/app/Resources/Info.plist" "$APP/Contents/Info.plist"

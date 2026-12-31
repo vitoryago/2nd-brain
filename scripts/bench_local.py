@@ -19,8 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from skydive.config import Settings  # noqa: E402
-from skydive.screen import MacScreen  # noqa: E402
+from vigia.config import Settings  # noqa: E402
+from vigia.screen import MacScreen  # noqa: E402
 
 
 def summary(values: list[float]) -> str:
@@ -29,7 +29,7 @@ def summary(values: list[float]) -> str:
 
 
 def run_cli(args: list[str]) -> tuple[float, dict]:
-    binary = ROOT / ".venv" / "bin" / "skydive"
+    binary = ROOT / ".venv" / "bin" / "vigia"
     started = time.perf_counter()
     proc = subprocess.run([str(binary), *args], capture_output=True, text=True, check=True)
     wall = (time.perf_counter() - started) * 1000.0
@@ -47,7 +47,7 @@ def main() -> int:
     screen = MacScreen(settings)
     info = screen.doctor()
     if not info.get("screen_capture"):
-        print("Permissão de Gravação de Tela ausente. Rode: skydive doctor", file=sys.stderr)
+        print("Permissão de Gravação de Tela ausente. Rode: vigia doctor", file=sys.stderr)
         return 1
     screen.capture()  # warm-up
     captures = []

@@ -1,6 +1,6 @@
-// Skydive Native: tiny macOS hands for the Skydive core.
+// Vigia Native: tiny macOS hands for the Vigia core.
 // Reads one JSON batch from stdin and posts mouse/keyboard events with CoreGraphics.
-// Built with: swiftc -O native/SkydiveNative.swift -o bin/skydive-native
+// Built with: swiftc -O native/VigiaNative.swift -o bin/vigia-native
 
 import AppKit
 import ApplicationServices
@@ -454,7 +454,7 @@ func axScanPayload() -> [String: Any] {
         return answer
     }
     guard AXIsProcessTrusted() else {
-        return finish(["ok": false, "error": "Sem permissão de Acessibilidade para o app onde o Skydive roda."])
+        return finish(["ok": false, "error": "Sem permissão de Acessibilidade para o app onde o Vigia roda."])
     }
     // System-wide AXFocusedApplication can fail with cannotComplete (-25204); NSWorkspace tells
     // us the frontmost app reliably, then AXUIElementCreateApplication reads that app's window.
@@ -767,6 +767,6 @@ if command == "doctor" {
     serve()
     exit(0)
 } else {
-    json(["ok": false, "error": "usage: skydive-native doctor | cursor | snapshot | ax | ax_press | ax_focus | run | serve"])
+    json(["ok": false, "error": "usage: vigia-native doctor | cursor | snapshot | ax | ax_press | ax_focus | run | serve"])
     exit(2)
 }

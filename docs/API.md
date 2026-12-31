@@ -2,19 +2,19 @@
 
 O painel sobe um servidor HTTP em `127.0.0.1:8787` por padrão. Ele é a forma mais simples de dar olhos e mãos a outro app, script ou agente.
 
-- **Só local**: não há autenticação porque o servidor escuta apenas na interface de loopback. Não mude `SKYDIVE_HOST` para `0.0.0.0` sem colocar uma camada de autenticação na frente.
+- **Só local**: não há autenticação porque o servidor escuta apenas na interface de loopback. Não mude `VIGIA_HOST` para `0.0.0.0` sem colocar uma camada de autenticação na frente.
 - **Uma tarefa por vez**: existe um único desktop. Um segundo `POST /api/tasks` enquanto há tarefa ativa devolve `409`.
 - **Sem persistência**: tarefas e imagens ficam em memória e são descartadas quando o servidor fecha. As 30 tarefas mais recentes ficam disponíveis para consulta.
-- **Provedor fixo por servidor**: `POST /api/tasks` não escolhe provedor nem modelo; isso é definido ao subir o `serve` (ou pelas variáveis `SKYDIVE_PROVIDER`, `SKYDIVE_MODEL` etc.). O status informa `provider`, `model` e `fallback_model`.
+- **Provedor fixo por servidor**: `POST /api/tasks` não escolhe provedor nem modelo; isso é definido ao subir o `serve` (ou pelas variáveis `VIGIA_PROVIDER`, `VIGIA_MODEL` etc.). O status informa `provider`, `model` e `fallback_model`.
 
 ## Subir o servidor
 
 ```bash
-.venv/bin/skydive serve                      # modelo real, porta 8787
-.venv/bin/skydive serve --port 9000          # outra porta
-.venv/bin/skydive serve --provider openai     # OpenAI direto (usa OPENAI_API_KEY)
-.venv/bin/skydive serve --provider anthropic  # Anthropic (Claude) direto (usa ANTHROPIC_API_KEY)
-.venv/bin/skydive serve --fake --open        # demonstração offline, sem tela real
+.venv/bin/vigia serve                      # modelo real, porta 8787
+.venv/bin/vigia serve --port 9000          # outra porta
+.venv/bin/vigia serve --provider openai     # OpenAI direto (usa OPENAI_API_KEY)
+.venv/bin/vigia serve --provider anthropic  # Anthropic (Claude) direto (usa ANTHROPIC_API_KEY)
+.venv/bin/vigia serve --fake --open        # demonstração offline, sem tela real
 ```
 
 ## Endpoints
@@ -62,7 +62,7 @@ Exemplo com contexto de conversa (o app nativo envia assim):
 {
   "task": "não, eu quero o aplicativo",
   "mode": "live",
-  "context": "Mensagens recentes:\nPessoa: abra o ChatGPT\nSkydive: abri o site chatgpt.com no Chrome"
+  "context": "Mensagens recentes:\nPessoa: abra o ChatGPT\nVigia: abri o site chatgpt.com no Chrome"
 }
 ```
 
@@ -83,7 +83,7 @@ Exemplo reduzido de uma tarefa ao vivo concluída:
     {"type": "plan", "message": "Plano do modelo", "detail": "...", "elapsed_ms": 1870.2, "data": {"source": "model", "step": 1, "actions": 2}},
     {"type": "action", "message": "Ação executada", "detail": "Clicar com o botão esquerdo 1x em (615, 329)", "elapsed_ms": 1910.1, "data": {"type": "click", "ms": 51.0}},
     {"type": "verification", "message": "Conferi o resultado", "detail": "97% de chance de estar concluído; 1% de precisar de informação sua; 100% de pedir ação no computador", "elapsed_ms": 5220.0, "data": {"goal_probability": 0.97, "needs_user_probability": 0.01, "requires_action_probability": 1.0, "goal_achieved": true, "needs_user": false, "model": "typesafe/jev-1.16-20261216"}},
-    {"type": "say", "message": "Skydive", "detail": "O campo de texto já contém exatamente 'Servidor ao vivo' (97% de confiança).", "elapsed_ms": 5220.0},
+    {"type": "say", "message": "Vigia", "detail": "O campo de texto já contém exatamente 'Servidor ao vivo' (97% de confiança).", "elapsed_ms": 5220.0},
     {"type": "result", "message": "Concluído", "detail": "Nenhuma ação foi necessária.", "elapsed_ms": 5281.0}
   ],
   "actions": [
@@ -116,7 +116,7 @@ Exemplo reduzido de uma tarefa ao vivo concluída:
 }
 ```
 
-`confidence` é a probabilidade (0 a 1) de o pedido ter sido cumprido, medida pelo modelo de decisão depois das ações; fica `null` quando não houve verificação (simulação, conversa sem ação, verificador desligado ou indisponível). `verification` traz as três probabilidades (`goal_probability`, `needs_user_probability`, `requires_action_probability`), o limite usado, o modelo, a latência e o custo estimado. O `verification_ms`/`verifier_calls` em `timings` mostram quanto custou a checagem. Quando o verificador responde que o objetivo já está cumprido (acima do limite, 0,80 por padrão), uma pergunta redundante do planejador é descartada e o texto final pode trazer a confiança entre parênteses; quando não está cumprido e não falta informação sua, o agente devolve a evidência ao planejador em vez de perguntar. A checagem é opcional (`SKYDIVE_VERIFIER=off` desliga) e nunca substitui a confirmação de ações de risco.
+`confidence` é a probabilidade (0 a 1) de o pedido ter sido cumprido, medida pelo modelo de decisão depois das ações; fica `null` quando não houve verificação (simulação, conversa sem ação, verificador desligado ou indisponível). `verification` traz as três probabilidades (`goal_probability`, `needs_user_probability`, `requires_action_probability`), o limite usado, o modelo, a latência e o custo estimado. O `verification_ms`/`verifier_calls` em `timings` mostram quanto custou a checagem. Quando o verificador responde que o objetivo já está cumprido (acima do limite, 0,80 por padrão), uma pergunta redundante do planejador é descartada e o texto final pode trazer a confiança entre parênteses; quando não está cumprido e não falta informação sua, o agente devolve a evidência ao planejador em vez de perguntar. A checagem é opcional (`VIGIA_VERIFIER=off` desliga) e nunca substitui a confirmação de ações de risco.
 
 Os nomes e exemplos acima são ilustrativos; valores exatos variam por execução. Neste exemplo o passo foi resolvido pela Acessibilidade, sem foto: `actions` teria algo como `{"type": "ax_press", "id": 6, "role": "Button", "label": "Clique aqui", "status": "done"}` e o evento `plan` viria com `"via": "elements"`. Quando o passo usa a foto, `timings.elements_steps` fica em 0, `ax_ms` fica em 0, `capture_ms` sobe e cada entrada de `timings.steps` tem `"source": "vision"` com `ax_ms: 0.0`. Os totais são a soma dos passos: `ax_ms` é o tempo lendo a Acessibilidade, `capture_ms` o da foto, `planner_ms` o das chamadas ao modelo, `actions_ms` o das ações e `settle_ms` o das pausas.
 
@@ -155,7 +155,7 @@ Interrompe a tarefa. Se estiver esperando confirmação, ela termina como `stopp
 ```javascript
 const base = "http://127.0.0.1:8787";
 
-async function skydive(task, mode = "dry_run") {
+async function vigia(task, mode = "dry_run") {
   let response = await fetch(`${base}/api/tasks`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -186,10 +186,10 @@ async function skydive(task, mode = "dry_run") {
 ## Usar como biblioteca Python
 
 ```python
-from skydive.agent import Agent
-from skydive.config import Settings
-from skydive.planner import build_planner
-from skydive.screen import MacScreen
+from vigia.agent import Agent
+from vigia.config import Settings
+from vigia.planner import build_planner
+from vigia.screen import MacScreen
 
 settings = Settings.from_env()          # ou Settings.from_env(provider="openai")
 events = []
@@ -214,6 +214,6 @@ def plan(self, task, frame, history, step, max_steps, confirmed_notes=None, last
     ...
 ```
 
-`PlannerReply` está em `skydive.planner`. Há dois formatos de observação: quando `elements` vem preenchido, `frame` é `None` e a lista de elementos da Acessibilidade deve ser formatada em texto (o `format_elements` de `planner.py` já faz isso); quando `elements` é `None`, `frame` é a foto e `frame.jpeg` contém os bytes JPEG (`frame.b64` já devolve o base64 para montar um `data:` URL). O planejador deve devolver texto JSON no formato do contrato descrito em [ARCHITECTURE.md](ARCHITECTURE.md); em passo de elementos, use `ax_press` e `ax_focus` com ids da lista atual.
+`PlannerReply` está em `vigia.planner`. Há dois formatos de observação: quando `elements` vem preenchido, `frame` é `None` e a lista de elementos da Acessibilidade deve ser formatada em texto (o `format_elements` de `planner.py` já faz isso); quando `elements` é `None`, `frame` é a foto e `frame.jpeg` contém os bytes JPEG (`frame.b64` já devolve o base64 para montar um `data:` URL). O planejador deve devolver texto JSON no formato do contrato descrito em [ARCHITECTURE.md](ARCHITECTURE.md); em passo de elementos, use `ax_press` e `ax_focus` com ids da lista atual.
 
-Para integrar outra tela ou sistema operacional, implemente um objeto com `doctor()`, `capture()`, `cursor()`, `run_native(actions)` e `open_target(target)`. Para participar do caminho por elementos, opcionalmente implemente também `accessibility()` (devolve `{"ok": true, "elements": [...], "app": "...", "window": "..."}`) e `ax_act("press" | "focus", id)` (devolve `{"ok": true, "ms": ...}` ou levanta `PlanExecutionError`). Sem esses dois métodos, ou com `SKYDIVE_AX=vision`, o agente usa só a foto. `FakeScreen`, em `screen.py`, é um exemplo completo: aceita `elements=[...]` no construtor e registra chamadas de `ax_act` em `ax_actions`.
+Para integrar outra tela ou sistema operacional, implemente um objeto com `doctor()`, `capture()`, `cursor()`, `run_native(actions)` e `open_target(target)`. Para participar do caminho por elementos, opcionalmente implemente também `accessibility()` (devolve `{"ok": true, "elements": [...], "app": "...", "window": "..."}`) e `ax_act("press" | "focus", id)` (devolve `{"ok": true, "ms": ...}` ou levanta `PlanExecutionError`). Sem esses dois métodos, ou com `VIGIA_AX=vision`, o agente usa só a foto. `FakeScreen`, em `screen.py`, é um exemplo completo: aceita `elements=[...]` no construtor e registra chamadas de `ax_act` em `ax_actions`.

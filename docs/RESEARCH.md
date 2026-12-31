@@ -1,6 +1,6 @@
 # Pesquisa: o que existe no X e no GitHub (30/12/2026)
 
-Esta nota registra o que foi pesquisado antes e durante a primeira versão do Skydive Open Source. Números de estrelas mudam rápido; os valores abaixo são uma foto do dia 30/12/2026, por volta das 17h25 no horário de Brasília, lidos na API pública do GitHub. Trechos de posts do X foram vistos por busca pública, não são a íntegra das conversas.
+Esta nota registra o que foi pesquisado antes e durante a primeira versão do Vigia Open Source. Números de estrelas mudam rápido; os valores abaixo são uma foto do dia 30/12/2026, por volta das 17h25 no horário de Brasília, lidos na API pública do GitHub. Trechos de posts do X foram vistos por busca pública, não são a íntegra das conversas.
 
 ## O que é o “Skydive” da OpenAI
 
@@ -53,7 +53,7 @@ O radar também notou dois cuidados: o `colonelpanic8/freefall`, de 457 estrelas
 
 ### Ideias do radar que aproveitamos ou deixamos para depois
 
-| Ideia | De onde veio | Situação no Skydive Open Source |
+| Ideia | De onde veio | Situação no Vigia Open Source |
 | --- | --- | --- |
 | Atalhos que não chamam o modelo | Freefall, OpenSky | **Já está** em `fastpath.py`, com comandos em português e inglês. |
 | Parar quando o mouse físico se mexe | Freefall, DeskDive | **Já está**: o laço pausa antes do próximo passo. |
@@ -62,7 +62,7 @@ O radar também notou dois cuidados: o `colonelpanic8/freefall`, de 457 estrelas
 | Ajudante nativo sempre ligado | X Content (testes de 23 e 30/12) | **Já está**: um processo por tarefa atende captura e ações; a captura caiu para cerca de 80 ms (mediana de 10 rodadas) numa medição com a máquina calma. |
 | Espera que segue quando a tela para de mudar | X Content, Steelman-Labs | **Suspensa por enquanto**: na comparação ao vivo o modo novo fez mais passos e o modelo repetiu ações; junto com isso, descobrimos um problema separado de digitação após `cmd+a` no ajudante ligado, que foi corrigido. Não isolamos quanto foi da espera e quanto foi do resto. A pausa fixa continua, agora acordando na hora se você pedir para parar. Detalhes em [BENCHMARKS.md](BENCHMARKS.md). |
 | Conexão reaproveitada com o provedor | X Content | **Já está**: o cliente HTTP mantém a conexão aberta entre chamadas do mesmo planejador. Numa sonda curta de texto, a mediana caiu cerca de 50 ms, com bastante ruído. |
-| Usar as contas e créditos de modelo da própria pessoa | Pedido do dono do projeto (31/12) | **Já está**: OpenRouter continua o padrão; OpenAI e Anthropic (Claude) direto entram com `SKYDIVE_PROVIDER` ou `--provider`, cada um com principal, reserva e chave próprios. Modelos escolhidos por medição local em 31/12; veja [BENCHMARKS.md](BENCHMARKS.md). |
+| Usar as contas e créditos de modelo da própria pessoa | Pedido do dono do projeto (31/12) | **Já está**: OpenRouter continua o padrão; OpenAI e Anthropic (Claude) direto entram com `VIGIA_PROVIDER` ou `--provider`, cada um com principal, reserva e chave próprios. Modelos escolhidos por medição local em 31/12; veja [BENCHMARKS.md](BENCHMARKS.md). |
 | App nativo com voz em tempo real e abertura de apps de verdade | Pedido do dono do projeto (31/12) | **Já está**: app Swift/SwiftUI com janela flutuante e barra de menu, escuta automática com `gpt-live-transcribe` em uma conexão reaproveitada, atalho global ⌥⌘Espaço, confirmação por botões e abertura de `ChatGPT.app`/`WhatsApp 2.app` por nome. |
 | Dois caminhos, um rápido e um planejador | Freefall, DeskDive | **Parcial**: já existem atalho instantâneo e planejador; falta um modelo rápido separado para triar tarefas. |
 | STT local em streaming e ação antes de a frase terminar | Benson, BUA Dive, Steelman-Labs | **A fazer**: hoje a entrada é por texto e o botão de microfone do painel usa o reconhecimento do navegador, ainda não validado com fala real. |
@@ -93,7 +93,7 @@ Nenhum código dos projetos acima foi copiado para o repositório. As ideias sã
 
 ## O que ainda falta pesquisar
 
-- **Comparação justa**: rodar a mesma bateria de tarefas (por exemplo, abrir um app, preencher um formulário, editar texto, comprar numa loja de teste) no Skydive Open Source, Freefall, Opensky e DeskDive, medindo acerto, tempo e custo. Só temos números do nosso próprio protótipo.
+- **Comparação justa**: rodar a mesma bateria de tarefas (por exemplo, abrir um app, preencher um formulário, editar texto, comprar numa loja de teste) no Vigia Open Source, Freefall, Opensky e DeskDive, medindo acerto, tempo e custo. Só temos números do nosso próprio protótipo.
 - **O que exatamente estava lento** nas alternativas testadas: qual tarefa, qual etapa (início, fala, primeiro clique, modelo) e em qual máquina. Vale perguntar a quem testou antes de otimizar no escuro.
 - **Modelos e roteamento**: testar mais modelos de visão e rotas de baixa latência com um conjunto maior de telas, incluindo sites reais e apps nativos.
 - **Voz local**: comparar Whisper local, Speech framework e os modelos de áudio do provedor para entrada contínua em português.

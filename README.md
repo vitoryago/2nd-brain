@@ -1,20 +1,20 @@
-# Skydive Open Source
+# Vigia Open Source
 
 **Seu computador, no seu ritmo.** Um núcleo aberto e enxuto de controle do computador por texto ou voz, feito para rodar no seu Mac e para ser usado como motor em outras soluções.
 
-O Skydive lê botões e campos pela Acessibilidade do Mac e só tira uma foto quando a janela não oferece controles. Ele fala direto com **OpenRouter, OpenAI e Anthropic (Claude)**, planeja em lotes, executa cliques e digitação de verdade e pede a sua confirmação antes de qualquer ação de risco, inclusive quando o botão tem nome perigoso. Tarefas simples, como rolar a página, abrir um app, trocar de aba ou digitar um texto, funcionam como atalhos instantâneos e **não chamam nenhum modelo**. No Mac ele tem um **aplicativo nativo** (Swift + SwiftUI): você fala, ele transcreve em tempo real com a OpenAI e já age no computador.
+O Vigia lê botões e campos pela Acessibilidade do Mac e só tira uma foto quando a janela não oferece controles. Ele fala direto com **OpenRouter, OpenAI e Anthropic (Claude)**, planeja em lotes, executa cliques e digitação de verdade e pede a sua confirmação antes de qualquer ação de risco, inclusive quando o botão tem nome perigoso. Tarefas simples, como rolar a página, abrir um app, trocar de aba ou digitar um texto, funcionam como atalhos instantâneos e **não chamam nenhum modelo**. No Mac ele tem um **aplicativo nativo** (Swift + SwiftUI): você fala, ele transcreve em tempo real com a OpenAI e já age no computador.
 
 > Versão **0.1.0 (alfa)**. É uma base funcional e testada, não um clone completo do produto da OpenAI. Veja [o que já funciona](#o-que-já-funciona) e [o que ainda não existe](#o-que-ainda-não-existe).
 
-![Painel local do Skydive Open Source](docs/assets/painel.png)
+![Painel local do Vigia Open Source](docs/assets/painel.png)
 
 ## Por que mais um?
 
-Porque a maioria das alternativas abertas que surgiram em dezembro de 2026 é pesada, cheia de camadas, ou exige um app nativo gigante. O Skydive Open Source começa pelo que mais importa para quem quer velocidade e reaproveitamento:
+Porque a maioria das alternativas abertas que surgiram em dezembro de 2026 é pesada, cheia de camadas, ou exige um app nativo gigante. O Vigia Open Source começa pelo que mais importa para quem quer velocidade e reaproveitamento:
 
 - **Atalhos sem modelo** para o dia a dia, com resposta em dezenas de milissegundos.
 - **Texto antes de pixels**: botões, links e campos vêm da Acessibilidade do Mac em texto, sem foto e sem tokens de imagem. O modelo de visão só entra quando a janela não expõe controles, com plano em lotes de até 4 ações.
-- **Três provedores prontos**: OpenRouter (padrão, com o Qwen rápido), OpenAI e Anthropic (Claude) direto, cada um com modelo principal e reserva. Trocar de provedor é uma opção (`--provider` ou `SKYDIVE_PROVIDER`), sem mexer no resto do motor.
+- **Três provedores prontos**: OpenRouter (padrão, com o Qwen rápido), OpenAI e Anthropic (Claude) direto, cada um com modelo principal e reserva. Trocar de provedor é uma opção (`--provider` ou `VIGIA_PROVIDER`), sem mexer no resto do motor.
 - **Captura direta com ScreenCaptureKit** e mãos em Swift mínimo, sem Electron e sem dependências Python obrigatórias.
 - **API HTTP local e código Python importável** para outras soluções usarem o mesmo motor.
 - **Segurança legível**: ações de risco, senhas, dinheiro, exclusão e publicação pedem um “sim” humano, e a trava confere o rótulo real do botão que será pressionado.
@@ -23,19 +23,19 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 
 ## O que já funciona
 
-- **Aplicativo nativo de Mac** (`app/Skydive.app`, Swift + SwiftUI, sem dependências externas): janela flutuante que não rouba o foco do app que você está usando, ícone na barra de menu, botão de microfone grande, conversa em bolhas, cartão de confirmação com botões e respostas faladas com a voz do sistema.
+- **Aplicativo nativo de Mac** (`app/Vigia.app`, Swift + SwiftUI, sem dependências externas): janela flutuante que não rouba o foco do app que você está usando, ícone na barra de menu, botão de microfone grande, conversa em bolhas, cartão de confirmação com botões e respostas faladas com a voz do sistema.
 - **Conversa por voz em tempo real**: enquanto a janela está aberta, o app ouve e detecta quando você para de falar; a fala vai em fluxo para o modelo `gpt-live-transcribe` da OpenAI e o texto aparece enquanto você fala. A mesma conexão de voz é reaproveitada entre falas (sem abrir uma conexão nova a cada pedido). O atalho global **⌥⌘Espaço** (segure para falar) funciona de qualquer app, e também há um campo de texto opcional no ícone de teclado.
 - **Contexto da conversa com limite**: cada fala leva junto as trocas recentes (até 8 mensagens, cada uma encurtada) e um resumo curto das mais antigas, com teto de ~3.400 caracteres. “Não, eu quero o aplicativo” é entendido como correção do pedido anterior, sem estourar a janela de contexto. O histórico fica só na memória, na conversa atual; “Nova conversa” limpa tudo.
-- **Confere o resultado antes de dizer que terminou**: depois de agir, o Skydive pergunta a um modelo de decisão (`typesafe/jev-1.16`, da TypeSafe, com `google/gemini-decision-2` como reserva, pela API de Decisões do OpenRouter) qual é a chance de o pedido estar realmente cumprido, olhando o que o computador mostra naquele momento. A resposta é uma probabilidade de 0 a 100%, não um texto. Acima de 80% (configurável), ele conclui e mostra a confiança junto da resposta (“Pronto, abri o ChatGPT (97% de confiança).”). Abaixo disso, ele não aceita um “pronto” nem pergunta à toa: devolve a evidência ao planejador para tentar de novo. Quando o pedido é só abrir um app, a conferência acontece assim que ele chega à frente. Perguntas de verdade continuam chegando até você; perguntas redundantes do tipo “o app está instalado?” são descartadas quando a tela já mostra o app aberto.
+- **Confere o resultado antes de dizer que terminou**: depois de agir, o Vigia pergunta a um modelo de decisão (`typesafe/jev-1.16`, da TypeSafe, com `google/gemini-decision-2` como reserva, pela API de Decisões do OpenRouter) qual é a chance de o pedido estar realmente cumprido, olhando o que o computador mostra naquele momento. A resposta é uma probabilidade de 0 a 100%, não um texto. Acima de 80% (configurável), ele conclui e mostra a confiança junto da resposta (“Pronto, abri o ChatGPT (97% de confiança).”). Abaixo disso, ele não aceita um “pronto” nem pergunta à toa: devolve a evidência ao planejador para tentar de novo. Quando o pedido é só abrir um app, a conferência acontece assim que ele chega à frente. Perguntas de verdade continuam chegando até você; perguntas redundantes do tipo “o app está instalado?” são descartadas quando a tela já mostra o app aberto.
 - **Abre o aplicativo instalado, não o site**: pedidos como “abre pra mim o chatGPT, o aplicativo” viram atalho instantâneo que lança o `ChatGPT.app`; quando o nome do pacote tem sufixo (por exemplo `WhatsApp 2.app`), o motor procura o app certo e espera ele vir para a frente. Se o app não vier para a frente, o motor diz que não conseguiu em vez de fingir sucesso; nomes em português como “Calculadora” são traduzidos para o nome real do macOS (`Calculator`).
 - **Painel local** em `http://127.0.0.1:8787` com modo **Simular** e modo **Agir no computador**, diário de bordo, prévia da tela, confirmação e botão de parar.
 - **Atalhos instantâneos em português e inglês**: rolar para cima/baixo, topo/fim, nova aba, fechar aba, copiar, colar, salvar, desfazer, selecionar tudo, zoom, abrir apps conhecidos, abrir sites `http(s)` e digitar texto literal.
 - **Agente que lê texto antes de fotos**: a cada passo, o ajudante lista os botões, links, campos e textos da janela em foco pela Acessibilidade do Mac. Se houver controles úteis, o modelo recebe só essa lista em texto, sem foto, e responde com ações por id (`ax_press`, `ax_focus`) ou teclado.
-- **Visão como reserva**: quando a janela não expõe controles úteis (um canvas, um jogo, um app que não responde) ou com `SKYDIVE_AX=vision`, ele tira uma foto da tela principal e planeja por coordenadas, como antes.
+- **Visão como reserva**: quando a janela não expõe controles úteis (um canvas, um jogo, um app que não responde) ou com `VIGIA_AX=vision`, ele tira uma foto da tela principal e planeja por coordenadas, como antes.
 - **Provedores de modelo**: OpenRouter (`qwen/qwen4-35b-a3b`, reserva `openai/gpt-6.1-terra`), OpenAI direto (`gpt-5.4-mini`, reserva `gpt-6.1-terra`) e Anthropic direto (`claude-sonnet-5-5`, reserva `claude-sonnet-5-6`). Cada adaptador aceita o passo só com texto ou com foto e reaproveita a conexão entre chamadas. Em 31/12 os três responderam tarefas reais na janela de teste; veja [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 - **Rápido nos detalhes**: o ajudante nativo fica ligado durante a tarefa (sem abrir um processo a cada foto ou clique), a conexão com o provedor é reaproveitada entre passos, e a pausa entre passos acorda na hora quando você pede para parar. Os tempos de acessibilidade, captura, modelo, ações e pausa aparecem separados por passo.
 - **Confirmação humana** para publicar, enviar, comprar, pagar, apagar, instalar, mexer em conta, senhas ou atalhos perigosos. No caminho por Acessibilidade, o rótulo real do botão também é conferido: “Finalizar compra”, “Pagar agora”, “Enviar” ou “Excluir” disparam a confirmação mesmo numa tarefa escrita de forma inocente, como “clique no botão laranja”. O modelo também pode pedir confirmação por conta própria.
-- **Pausa quando você mexe no mouse (opcional)** durante uma tarefa ao vivo. No motor puro o padrão (`SKYDIVE_TAKEOVER=active`) só pausa se o ponteiro está se movendo no momento da checagem; `move` volta à regra antiga (qualquer mexida) e `off` desliga. O app de voz usa `off` por padrão para terminar o pedido mesmo que você mexa no mouse. A trava de confirmação continua valendo sempre.
+- **Pausa quando você mexe no mouse (opcional)** durante uma tarefa ao vivo. No motor puro o padrão (`VIGIA_TAKEOVER=active`) só pausa se o ponteiro está se movendo no momento da checagem; `move` volta à regra antiga (qualquer mexida) e `off` desliga. O app de voz usa `off` por padrão para terminar o pedido mesmo que você mexa no mouse. A trava de confirmação continua valendo sempre.
 - **Parar** pelo painel, pelo botão, por `Esc` na página, por `Ctrl+C` no Terminal ou por `POST /api/tasks/{id}/stop`.
 - **Voz**: o app nativo ouve, transcreve em tempo real, responde por voz (botão de alto-falante liga/desliga) e permite interromper a fala segurando o microfone. No painel web, o botão de microfone usa o reconhecimento do navegador quando disponível; no Terminal, `--voice` lê a resposta final com o comando `say` do Mac.
 - **API local** para criar tarefas, acompanhar eventos, aprovar, cancelar, parar e obter a prévia.
@@ -44,10 +44,10 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 
 ## O que ainda não existe
 
-- Palavra de ativação (“Skydive…”): o app nativo ouve enquanto a janela está aberta e o atalho ⌥⌘Espaço funciona de qualquer app, mas ele não fica escondido esperando uma palavra. Também ainda não há memória entre sessões: o contexto da conversa some quando o app fecha.
+- Palavra de ativação (“Vigia…”): o app nativo ouve enquanto a janela está aberta e o atalho ⌥⌘Espaço funciona de qualquer app, mas ele não fica escondido esperando uma palavra. Também ainda não há memória entre sessões: o contexto da conversa some quando o app fecha.
 - Captura de voz no Terminal e no painel web: a voz em tempo real existe no aplicativo nativo; o Terminal recebe texto e o painel web depende do reconhecimento do navegador.
 - Áudio e vídeo em tempo real como no Skydive da OpenAI: a voz é transcrita em texto e cada passo de tela usa a lista de elementos da Acessibilidade ou uma foto, com o modelo escolhido.
-- Leitura da página do navegador em texto (DOM) e OCR local: o caminho por Acessibilidade do Mac já existe, mas foi validado só na janela de teste; ainda não medimos como Safari, Chrome, apps Electron e apps nativos de terceiros expõem seus botões. Para compras e formulários no navegador, a página precisa aparecer nessa árvore; se não aparecer, o Skydive volta para a foto.
+- Leitura da página do navegador em texto (DOM) e OCR local: o caminho por Acessibilidade do Mac já existe, mas foi validado só na janela de teste; ainda não medimos como Safari, Chrome, apps Electron e apps nativos de terceiros expõem seus botões. Para compras e formulários no navegador, a página precisa aparecer nessa árvore; se não aparecer, o Vigia volta para a foto.
 - Desenho ou anotações por cima dos apps, e modo “guia” apontando sem clicar.
 - Suporte a Windows, Linux ou múltiplos monitores (esta versão usa só o monitor principal no macOS).
 - Servidor MCP pronto. A API HTTP já permite integrar; o MCP está no roteiro.
@@ -58,9 +58,9 @@ A pesquisa que orientou essas escolhas está em [docs/RESEARCH.md](docs/RESEARCH
 Requisitos: **macOS 14 ou mais recente**, Apple Silicon (testado em macOS 26.7.3, M4 Pro), Python 3.10+ e as Ferramentas de Linha de Comando da Apple (`xcode-select --install`) para compilar o ajudante em Swift. Nenhum pacote Python externo é obrigatório para usar.
 
 ```bash
-cd skydive
+cd vigia
 make setup
-.venv/bin/skydive doctor
+.venv/bin/vigia doctor
 ```
 
 Para ver algo funcionando sem chave e sem clicar em nada:
@@ -79,33 +79,33 @@ make serve
 
 # OpenAI direto:
 export OPENAI_API_KEY="sua-chave"
-.venv/bin/skydive serve --provider openai
+.venv/bin/vigia serve --provider openai
 
 # Anthropic (Claude) direto:
 export ANTHROPIC_API_KEY="sua-chave"
-.venv/bin/skydive serve --provider anthropic
+.venv/bin/vigia serve --provider anthropic
 ```
 
 O painel abre em `http://127.0.0.1:8787`. Comece no modo **Simular**; quando gostar do plano, troque para **Agir no computador**.
 
 ### Aplicativo de Mac com voz
 
-O app nativo fica em `app/Skydive.app` e é compilado sem dependências externas (só Swift e as estruturas do macOS):
+O app nativo fica em `app/Vigia.app` e é compilado sem dependências externas (só Swift e as estruturas do macOS):
 
 ```bash
-make app                        # compila app/Skydive.app (Swift + SwiftUI)
-open app/Skydive.app            # abre a janela flutuante e o ícone na barra de menu
+make app                        # compila app/Vigia.app (Swift + SwiftUI)
+open app/Vigia.app            # abre a janela flutuante e o ícone na barra de menu
 ```
 
 Para a voz, ele usa a sua chave da **OpenAI** (`gpt-live-transcribe`); para planejar, usa o provedor configurado no motor (OpenRouter por padrão). O app procura as chaves nas variáveis de ambiente ou em arquivos fora do repositório:
 
 ```text
-~/.config/skydive/openai_key       (obrigatória para ouvir e transcrever; também serve de motor OpenAI)
-~/.config/skydive/openrouter_key   (motor no padrão OpenRouter)
-~/.config/skydive/anthropic_key    (motor Anthropic, se for o escolhido)
+~/.config/vigia/openai_key       (obrigatória para ouvir e transcrever; também serve de motor OpenAI)
+~/.config/vigia/openrouter_key   (motor no padrão OpenRouter)
+~/.config/vigia/anthropic_key    (motor Anthropic, se for o escolhido)
 ```
 
-Cada arquivo contém só a chave, com permissão `600`; nada é gravado dentro do projeto. Se o motor ainda não estiver rodando, o app tenta abri-lo sozinho com `serve` e `SKYDIVE_TAKEOVER=off`. Nesse caso, o macOS pede permissão de **Microfone** para o Skydive e, para controlar a tela, o `Skydive.app` precisa estar ligado em **Acessibilidade** e **Gravação de Tela**. Se o motor já estiver ligado pelo Terminal/OpenBot (com essas permissões dadas a eles), o app só se conecta a ele.
+Cada arquivo contém só a chave, com permissão `600`; nada é gravado dentro do projeto. Se o motor ainda não estiver rodando, o app tenta abri-lo sozinho com `serve` e `VIGIA_TAKEOVER=off`. Nesse caso, o macOS pede permissão de **Microfone** para o Vigia e, para controlar a tela, o `Vigia.app` precisa estar ligado em **Acessibilidade** e **Gravação de Tela**. Se o motor já estiver ligado pelo Terminal/OpenBot (com essas permissões dadas a eles), o app só se conecta a ele.
 
 Como usar:
 
@@ -113,48 +113,48 @@ Como usar:
 - **De qualquer app**: segure **⌥⌘Espaço**, fale e solte. A janela não rouba o foco do app que está na frente.
 - **Interromper**: aperte **Parar** enquanto ele age ou fale. Segurar o microfone durante a fala dele também interrompe.
 - **Confirmação**: ações de risco mostram um cartão âmbar com **Pode fazer** e **Cancelar**; só um clique libera.
-- **Botões pequenos**: alto-falante liga/desliga a voz; teclado abre o campo de texto; a orelha liga/desliga a escuta automática; o círculo com X esconde a janela (o Skydive continua na barra de menu). Depois de um “Parei”, aparece **Tentar de novo**, e você também pode dizer “continua”.
+- **Botões pequenos**: alto-falante liga/desliga a voz; teclado abre o campo de texto; a orelha liga/desliga a escuta automática; o círculo com X esconde a janela (o Vigia continua na barra de menu). Depois de um “Parei”, aparece **Tentar de novo**, e você também pode dizer “continua”.
 - **Simular ou Agir**: o seletor no topo começa em **Agir**; **Simular** mostra o que seria feito sem clicar.
 
-Testes rápidos sem interface e sem microfone conectado (usam a chave de ~/.config/skydive/openai_key; `--engine` também executa a tarefa no motor local):
+Testes rápidos sem interface e sem microfone conectado (usam a chave de ~/.config/vigia/openai_key; `--engine` também executa a tarefa no motor local):
 
 ```bash
 # Transcreve um WAV PCM16 mono 24 kHz e mede o tempo até o texto final
-./app/Skydive.app/Contents/MacOS/Skydive --selftest-wav minhaFala.wav
+./app/Vigia.app/Contents/MacOS/Vigia --selftest-wav minhaFala.wav
 # Injeta um ou mais WAVs no mesmo caminho de escuta automática (VAD + transcrição em fluxo)
-./app/Skydive.app/Contents/MacOS/Skydive --selftest-sim fala1.wav,fala2.wav
+./app/Vigia.app/Contents/MacOS/Vigia --selftest-sim fala1.wav,fala2.wav
 # Grava do microfone de verdade por N segundos (pede permissão ao macOS)
-./app/Skydive.app/Contents/MacOS/Skydive --selftest-mic 5
+./app/Vigia.app/Contents/MacOS/Vigia --selftest-mic 5
 ```
 
 ### Pelo Terminal
 
 ```bash
 # Simular (padrão): mostra o plano sem clicar
-.venv/bin/skydive run "Clique no botão New chat"
-.venv/bin/skydive run "role para baixo"
+.venv/bin/vigia run "Clique no botão New chat"
+.venv/bin/vigia run "role para baixo"
 
 # Agir de verdade
-.venv/bin/skydive run "role para baixo" --live
-.venv/bin/skydive run "Clique no campo de busca e digite: skydive" --live
-.venv/bin/skydive run "abra o Safari" --live
+.venv/bin/vigia run "role para baixo" --live
+.venv/bin/vigia run "Clique no campo de busca e digite: vigia" --live
+.venv/bin/vigia run "abra o Safari" --live
 
 # Ver tudo em JSON
-.venv/bin/skydive run "nova aba" --live --json
+.venv/bin/vigia run "nova aba" --live --json
 ```
 
 O padrão é **simular**. Sem `--live`, nada é clicado ou digitado.
 
 ## Permissões no Mac
 
-O `skydive doctor` mostra o que está ligado e o que falta. O Terminal (ou o app de onde o Skydive roda) precisa de:
+O `vigia doctor` mostra o que está ligado e o que falta. O Terminal (ou o app de onde o Vigia roda) precisa de:
 
 - **Gravação de Tela** para ver o monitor principal.
 - **Acessibilidade** para clicar, digitar e enviar teclas.
 - **Monitoramento de Entrada** para ler teclado e mouse (usado para detectar movimento físico e atalhos).
 - **Microfone** para o aplicativo nativo ouvir e transcrever a sua fala (o pedido aparece na primeira vez que ele abre).
 
-Ligue em **Ajustes do Sistema > Privacidade e Segurança**. O `Skydive.app` usa permissões próprias quando é ele quem inicia o motor; se preferir, deixe o motor ligado pelo Terminal/OpenBot (que já tem as permissões) e abra só o app. Depois de mudar uma permissão, feche e abra o app ou o Terminal de novo. Depois de mudar, feche e abra o Terminal de novo. Se você já usa o OpenCode/OpenBot com controle do computador, essas permissões podem já estar dadas ao processo.
+Ligue em **Ajustes do Sistema > Privacidade e Segurança**. O `Vigia.app` usa permissões próprias quando é ele quem inicia o motor; se preferir, deixe o motor ligado pelo Terminal/OpenBot (que já tem as permissões) e abra só o app. Depois de mudar uma permissão, feche e abra o app ou o Terminal de novo. Depois de mudar, feche e abra o Terminal de novo. Se você já usa o OpenCode/OpenBot com controle do computador, essas permissões podem já estar dadas ao processo.
 
 ## Configuração
 
@@ -162,32 +162,32 @@ Tudo tem um padrão e pode ser mudado por variável de ambiente. Veja [.env.exam
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
-| `SKYDIVE_PROVIDER` | `openrouter` | `openrouter`, `openai` ou `anthropic`. Também dá para passar `--provider` no `run`, no `serve` e no `doctor`. |
+| `VIGIA_PROVIDER` | `openrouter` | `openrouter`, `openai` ou `anthropic`. Também dá para passar `--provider` no `run`, no `serve` e no `doctor`. |
 | `OPENROUTER_API_KEY` | — | Chave do OpenRouter (provedor padrão). Sem chave, atalhos e modo demo continuam funcionando. |
 | `OPENAI_API_KEY` | — | Chave usada quando o provedor é `openai`. |
 | `ANTHROPIC_API_KEY` | — | Chave usada quando o provedor é `anthropic`. |
-| `SKYDIVE_MODEL` | padrão do provedor | Sobrescreve o modelo principal. |
-| `SKYDIVE_FALLBACK_MODEL` | padrão do provedor | Sobrescreve o modelo reserva; vazio desliga a reserva. |
-| `SKYDIVE_API_BASE` | padrão do provedor | Endpoint da API; útil para um gateway compatível. |
-| `SKYDIVE_API_KEY_ENV` | padrão do provedor | Nome da variável de ambiente que guarda a chave. |
-| `SKYDIVE_TAKEOVER` | `active` | Pausa por movimento do mouse: `active` só pausa se o ponteiro está em movimento na checagem; `move` pausa com qualquer mexida; `off` desliga. O app de voz usa `off`. |
-| `SKYDIVE_VERIFIER` | `auto` | Verificador de resultado: `auto` usa quando há chave do OpenRouter; `on` exige; `off` desliga. |
-| `SKYDIVE_VERIFIER_MODEL` | `typesafe/jev-1.16` | Modelo de decisão principal da API de Decisões do OpenRouter. Ex.: `google/gemini-decision-2`. |
-| `SKYDIVE_VERIFIER_FALLBACK` | `google/gemini-decision-2` | Modelo reserva se o principal falhar ou recusar; vazio desliga a reserva. |
-| `SKYDIVE_VERIFY_THRESHOLD` | `0.80` | Probabilidade mínima (0,5 a 0,99) para aceitar que o objetivo foi cumprido ou que a pergunta é realmente necessária. |
-| `SKYDIVE_VERIFIER_TIMEOUT` | `4.0` | Tempo máximo, em segundos, por chamada ao verificador. |
-| `SKYDIVE_TRANSCRIBE_MODEL` | `gpt-live-transcribe` | Modelo de voz do app nativo (transcrição em fluxo pela OpenAI). |
-| `SKYDIVE_VAD_SILENCE_MS` | `420` | Silêncio (em ms) que encerra a fala no app nativo; de 250 a 1500. |
-| `SKYDIVE_CONFIG_DIR` | `~/.config/skydive` | Onde o app nativo procura `openai_key`, `openrouter_key` etc. |
-| `SKYDIVE_AX` | `auto` | `auto` lê botões e campos pela Acessibilidade e só tira foto se não houver controles úteis; `vision` força a foto em todo passo; `off` desliga a leitura por Acessibilidade. |
-| `SKYDIVE_REASONING` | `low` | Esforço de raciocínio: `low`, `medium`, `high` ou `off`. |
-| `SKYDIVE_ROUTING` | `throughput` | Preferência de rota do OpenRouter: `throughput`, `price`, `latency` ou `off`. |
-| `SKYDIVE_MAX_STEPS` | `12` | Limite de passos do modelo por tarefa. |
-| `SKYDIVE_MAX_ACTIONS` | `4` | Ações por lote. |
-| `SKYDIVE_SETTLE_MS` | `280` | Pausa após um lote antes de tirar nova foto. |
-| `SKYDIVE_LAUNCH_SETTLE_MS` | `900` | Pausa depois de abrir um app ou site. |
-| `SKYDIVE_VOICE` | desligado | `1` liga a fala da resposta final pelo comando `say` do Mac. |
-| `SKYDIVE_HOST` / `SKYDIVE_PORT` | `127.0.0.1` / `8787` | Onde o painel local escuta. |
+| `VIGIA_MODEL` | padrão do provedor | Sobrescreve o modelo principal. |
+| `VIGIA_FALLBACK_MODEL` | padrão do provedor | Sobrescreve o modelo reserva; vazio desliga a reserva. |
+| `VIGIA_API_BASE` | padrão do provedor | Endpoint da API; útil para um gateway compatível. |
+| `VIGIA_API_KEY_ENV` | padrão do provedor | Nome da variável de ambiente que guarda a chave. |
+| `VIGIA_TAKEOVER` | `active` | Pausa por movimento do mouse: `active` só pausa se o ponteiro está em movimento na checagem; `move` pausa com qualquer mexida; `off` desliga. O app de voz usa `off`. |
+| `VIGIA_VERIFIER` | `auto` | Verificador de resultado: `auto` usa quando há chave do OpenRouter; `on` exige; `off` desliga. |
+| `VIGIA_VERIFIER_MODEL` | `typesafe/jev-1.16` | Modelo de decisão principal da API de Decisões do OpenRouter. Ex.: `google/gemini-decision-2`. |
+| `VIGIA_VERIFIER_FALLBACK` | `google/gemini-decision-2` | Modelo reserva se o principal falhar ou recusar; vazio desliga a reserva. |
+| `VIGIA_VERIFY_THRESHOLD` | `0.80` | Probabilidade mínima (0,5 a 0,99) para aceitar que o objetivo foi cumprido ou que a pergunta é realmente necessária. |
+| `VIGIA_VERIFIER_TIMEOUT` | `4.0` | Tempo máximo, em segundos, por chamada ao verificador. |
+| `VIGIA_TRANSCRIBE_MODEL` | `gpt-live-transcribe` | Modelo de voz do app nativo (transcrição em fluxo pela OpenAI). |
+| `VIGIA_VAD_SILENCE_MS` | `420` | Silêncio (em ms) que encerra a fala no app nativo; de 250 a 1500. |
+| `VIGIA_CONFIG_DIR` | `~/.config/vigia` | Onde o app nativo procura `openai_key`, `openrouter_key` etc. |
+| `VIGIA_AX` | `auto` | `auto` lê botões e campos pela Acessibilidade e só tira foto se não houver controles úteis; `vision` força a foto em todo passo; `off` desliga a leitura por Acessibilidade. |
+| `VIGIA_REASONING` | `low` | Esforço de raciocínio: `low`, `medium`, `high` ou `off`. |
+| `VIGIA_ROUTING` | `throughput` | Preferência de rota do OpenRouter: `throughput`, `price`, `latency` ou `off`. |
+| `VIGIA_MAX_STEPS` | `12` | Limite de passos do modelo por tarefa. |
+| `VIGIA_MAX_ACTIONS` | `4` | Ações por lote. |
+| `VIGIA_SETTLE_MS` | `280` | Pausa após um lote antes de tirar nova foto. |
+| `VIGIA_LAUNCH_SETTLE_MS` | `900` | Pausa depois de abrir um app ou site. |
+| `VIGIA_VOICE` | desligado | `1` liga a fala da resposta final pelo comando `say` do Mac. |
+| `VIGIA_HOST` / `VIGIA_PORT` | `127.0.0.1` / `8787` | Onde o painel local escuta. |
 
 Modelos e endereços padrão por provedor:
 
@@ -202,18 +202,18 @@ Usando OpenAI ou Anthropic direto:
 ```bash
 # OpenAI
 export OPENAI_API_KEY="sua-chave"
-.venv/bin/skydive doctor --provider openai
-.venv/bin/skydive run "role para baixo" --provider openai --live
+.venv/bin/vigia doctor --provider openai
+.venv/bin/vigia run "role para baixo" --provider openai --live
 
 # Anthropic (Claude)
 export ANTHROPIC_API_KEY="sua-chave"
-.venv/bin/skydive run "role para baixo" --provider anthropic --live
+.venv/bin/vigia run "role para baixo" --provider anthropic --live
 
 # Outro modelo do mesmo provedor, só nesta tarefa:
-.venv/bin/skydive run "role para baixo" --provider anthropic --model claude-opus-5-6 --live
+.venv/bin/vigia run "role para baixo" --provider anthropic --model claude-opus-5-6 --live
 ```
 
-`SKYDIVE_AX=vision` força o caminho por foto; `SKYDIVE_REASONING` e `SKYDIVE_ROUTING` só valem para o OpenRouter (a OpenAI direta recusa o campo `reasoning` e a Anthropic usa outro formato de pedido). Ainda é possível apontar `SKYDIVE_API_BASE` para outro serviço compatível com OpenAI; nesse caso o adaptador de chat completions continua sendo usado.
+`VIGIA_AX=vision` força o caminho por foto; `VIGIA_REASONING` e `VIGIA_ROUTING` só valem para o OpenRouter (a OpenAI direta recusa o campo `reasoning` e a Anthropic usa outro formato de pedido). Ainda é possível apontar `VIGIA_API_BASE` para outro serviço compatível com OpenAI; nesse caso o adaptador de chat completions continua sendo usado.
 
 ## Usar em outras soluções
 
@@ -232,10 +232,10 @@ curl -s http://127.0.0.1:8787/api/tasks/COLE_O_ID
 Em Python, sem passar pelo servidor:
 
 ```python
-from skydive.agent import Agent
-from skydive.config import Settings
-from skydive.planner import build_planner
-from skydive.screen import MacScreen
+from vigia.agent import Agent
+from vigia.config import Settings
+from vigia.planner import build_planner
+from vigia.screen import MacScreen
 
 settings = Settings.from_env()
 agent = Agent(MacScreen(settings), build_planner(settings), settings)
@@ -250,7 +250,7 @@ A referência completa de endpoints, estados e exemplos em JavaScript está em [
 - **Simular é o padrão** no Terminal e no painel. `--live` e o botão **Agir no computador** são escolhas explícitas.
 - **Confirmação antes de risco**: tarefas que mencionam enviar, publicar, comprar, pagar, transferir, apagar, instalar, senhas, cartão e afins param antes de qualquer ação ao vivo. No caminho por Acessibilidade, o rótulo real do botão a pressionar também é conferido; botões sem nome não são oferecidos. O modelo também é instruído a pedir confirmação e nunca digitar senhas, e o ajudante nunca lê o valor de campos de senha.
 - **Você no comando**: no motor puro, mexer no mouse durante uma tarefa ao vivo pausa o agente (modo `active`); o app de voz desliga essa pausa para terminar o pedido, mas `Parar`, o botão de interromper no microfone, `Esc` e `Ctrl+C` encerram na hora. Se você pedir algo que exige uma decisão sua, ele pergunta em vez de adivinhar.
-- **Privacidade**: no app nativo, o áudio da sua fala é enviado em fluxo para a transcrição da OpenAI e o texto reconhecido (com o contexto limitado da conversa) vai para o provedor do modelo escolhido. O histórico da conversa fica só na memória do app e não é gravado em disco. Para o modelo, o que sai é uma de duas coisas: a foto reduzida para cerca de 1280 px de largura, quando o passo é por visão, ou a lista em texto dos botões, campos e textos visíveis da janela, quando o passo é por Acessibilidade (o valor de campos de senha nunca é lido). Nada disso é gravado em disco pelo Skydive, e só vai para o provedor configurado. O servidor escuta só em `127.0.0.1`.
+- **Privacidade**: no app nativo, o áudio da sua fala é enviado em fluxo para a transcrição da OpenAI e o texto reconhecido (com o contexto limitado da conversa) vai para o provedor do modelo escolhido. O histórico da conversa fica só na memória do app e não é gravado em disco. Para o modelo, o que sai é uma de duas coisas: a foto reduzida para cerca de 1280 px de largura, quando o passo é por visão, ou a lista em texto dos botões, campos e textos visíveis da janela, quando o passo é por Acessibilidade (o valor de campos de senha nunca é lido). Nada disso é gravado em disco pelo Vigia, e só vai para o provedor configurado. O servidor escuta só em `127.0.0.1`.
 - **Limites conhecidos**: a proteção de risco é baseada em palavras na tarefa e, no caminho por Acessibilidade, no rótulo do botão, além do julgamento do modelo. Ela pode errar para mais (pedir confirmação sem precisar) ou para menos (não reconhecer uma ação perigosa descrita de forma indireta, um ícone sem nome ou um botão chamado apenas “OK”). Use o modo Agir com supervisão, principalmente nas primeiras vezes. `--yes` pula a confirmação e só deve ser usado por quem já recebeu aprovação para a ação.
 
 Mais detalhes em [SECURITY.md](SECURITY.md).
@@ -259,7 +259,7 @@ Mais detalhes em [SECURITY.md](SECURITY.md).
 
 ```mermaid
 flowchart LR
-    U[Você ou outro app] --> C[skydive CLI / painel local / HTTP]
+    U[Você ou outro app] --> C[vigia CLI / painel local / HTTP]
     C --> F{Atalho conhecido?}
     F -->|sim| N[Nativo Swift: teclas, clique, rolagem, digitação]
     F -->|não| A[Acessibilidade do Mac: botões e campos em texto]
@@ -272,15 +272,15 @@ flowchart LR
     C --> R[Resultado, eventos e tempos]
 ```
 
-- `src/skydive/fastpath.py`: reconhece comandos instantâneos.
-- `src/skydive/safety.py`: valida o JSON do modelo, resolve ids da Acessibilidade e decide quando pedir confirmação, inclusive pelo rótulo do botão.
-- `src/skydive/screen.py`: leitura e ações por Acessibilidade, captura com ScreenCaptureKit (via ajudante nativo) e fallback com `screencapture`.
-- `src/skydive/planner.py`: adaptadores OpenRouter, OpenAI e Anthropic, fábrica `build_planner`, fallback e prompt dos dois modos de observação.
-- `src/skydive/verifier.py`: pergunta ao modelo de decisão (Jev, com reserva Google Gemini Decision 2, pela API de Decisões do OpenRouter) a probabilidade de o pedido estar cumprido, de ainda precisar de informação sua e de ser um pedido de ação no computador.
-- `src/skydive/agent.py`: o laço olhar (Acessibilidade ou foto) → planejar → confirmar → agir → conferir o resultado.
-- `src/skydive/server.py` e `ui.html`: painel e API local.
-- `native/SkydiveNative.swift`: leitura e ações por Acessibilidade, captura, cliques, teclado, rolagem e arrasto.
-- `src/skydive/cli.py`: `run`, `serve`, `doctor`, `demo` e `version`.
+- `src/vigia/fastpath.py`: reconhece comandos instantâneos.
+- `src/vigia/safety.py`: valida o JSON do modelo, resolve ids da Acessibilidade e decide quando pedir confirmação, inclusive pelo rótulo do botão.
+- `src/vigia/screen.py`: leitura e ações por Acessibilidade, captura com ScreenCaptureKit (via ajudante nativo) e fallback com `screencapture`.
+- `src/vigia/planner.py`: adaptadores OpenRouter, OpenAI e Anthropic, fábrica `build_planner`, fallback e prompt dos dois modos de observação.
+- `src/vigia/verifier.py`: pergunta ao modelo de decisão (Jev, com reserva Google Gemini Decision 2, pela API de Decisões do OpenRouter) a probabilidade de o pedido estar cumprido, de ainda precisar de informação sua e de ser um pedido de ação no computador.
+- `src/vigia/agent.py`: o laço olhar (Acessibilidade ou foto) → planejar → confirmar → agir → conferir o resultado.
+- `src/vigia/server.py` e `ui.html`: painel e API local.
+- `native/VigiaNative.swift`: leitura e ações por Acessibilidade, captura, cliques, teclado, rolagem e arrasto.
+- `src/vigia/cli.py`: `run`, `serve`, `doctor`, `demo` e `version`.
 
 Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -323,7 +323,7 @@ Os testes ao vivo usaram uma janela de teste própria; o registro da janela conf
 make test
 ```
 
-Roda 237 testes sem rede, sem chave e sem tocar na tela. Para testar de verdade o ajudante nativo em uma janela segura, veja `tests/SkydiveTestLab.swift`, `scripts/live_sandbox_test.sh`, `scripts/bench_live_ab.py`, `scripts/bench_live_ax.py` e [CONTRIBUTING.md](CONTRIBUTING.md).
+Roda 237 testes sem rede, sem chave e sem tocar na tela. Para testar de verdade o ajudante nativo em uma janela segura, veja `tests/VigiaTestLab.swift`, `scripts/live_sandbox_test.sh`, `scripts/bench_live_ab.py`, `scripts/bench_live_ax.py` e [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença e créditos
 
@@ -333,4 +333,4 @@ Código original sob licença [MIT](LICENSE). O projeto não é afiliado à Open
 
 ### English in brief
 
-Skydive Open Source is a small, MIT-licensed, local-first computer-use core for macOS. Instant shortcuts (scroll, tabs, typing, opening apps/URLs) never call a model. For everything else it first reads the front window's buttons, fields and labels as text through macOS Accessibility and asks the model to plan from that list with no screenshot and no image tokens; only when the window exposes no usable controls does it fall back to a downscaled screenshot. It speaks directly to OpenRouter, OpenAI and Anthropic (Claude) with per-provider default and fallback models (`--provider` switches between them). On macOS it also ships as a native SwiftUI app (floating panel plus menu bar item): hold ⌥⌘Space or simply talk while its window is open; speech streams through OpenAI `gpt-live-transcribe` over one reused connection, the transcript plus a bounded summary of recent turns goes to the local engine, and actions or confirmations appear in the conversation. Risky steps still wait for a button; the native app keeps acting even if the mouse moves idly. After acting, it asks a decision model on OpenRouter's Decisions API (TypeSafe Jev 1.16, falling back to Google Gemini Decision 2) for the probability that the request was really completed and whether the user's input is genuinely needed; it only accepts completion above the configured threshold (0.80 by default), shows the confidence in its short reply, and sends the evidence back to the planner instead of asking redundant questions. It runs batches of up to four actions through one long-lived Swift helper and reuses the provider connection between steps. It stops for human confirmation before risky actions, and on the Accessibility path it also checks the real label of the button being pressed, so "Finalizar compra" or "Pagar agora" asks first even when the task sounds harmless. It ships with a local web console and HTTP API so other tools can embed the same engine. See [Quick start](#começo-rápido) for the commands; docs are in Portuguese.
+Vigia Open Source is a small, MIT-licensed, local-first computer-use core for macOS. Instant shortcuts (scroll, tabs, typing, opening apps/URLs) never call a model. For everything else it first reads the front window's buttons, fields and labels as text through macOS Accessibility and asks the model to plan from that list with no screenshot and no image tokens; only when the window exposes no usable controls does it fall back to a downscaled screenshot. It speaks directly to OpenRouter, OpenAI and Anthropic (Claude) with per-provider default and fallback models (`--provider` switches between them). On macOS it also ships as a native SwiftUI app (floating panel plus menu bar item): hold ⌥⌘Space or simply talk while its window is open; speech streams through OpenAI `gpt-live-transcribe` over one reused connection, the transcript plus a bounded summary of recent turns goes to the local engine, and actions or confirmations appear in the conversation. Risky steps still wait for a button; the native app keeps acting even if the mouse moves idly. After acting, it asks a decision model on OpenRouter's Decisions API (TypeSafe Jev 1.16, falling back to Google Gemini Decision 2) for the probability that the request was really completed and whether the user's input is genuinely needed; it only accepts completion above the configured threshold (0.80 by default), shows the confidence in its short reply, and sends the evidence back to the planner instead of asking redundant questions. It runs batches of up to four actions through one long-lived Swift helper and reuses the provider connection between steps. It stops for human confirmation before risky actions, and on the Accessibility path it also checks the real label of the button being pressed, so "Finalizar compra" or "Pagar agora" asks first even when the task sounds harmless. It ships with a local web console and HTTP API so other tools can embed the same engine. See [Quick start](#começo-rápido) for the commands; docs are in Portuguese.

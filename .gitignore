@@ -8,7 +8,7 @@ build/
 dist/
 .ruff_cache/
 
-# Native helper built from native/SkydiveNative.swift
+# Native helper built from native/VigiaNative.swift
 bin/
 
 # Local config and captures
@@ -26,5 +26,5 @@ screenshots/
 .DS_Store
 
 # Built macOS app bundle (compiled by scripts/build_app.sh)
-app/Skydive.app/
+app/Vigia.app/
 app/Resources/AppIcon.icns

@@ -5,15 +5,15 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>pt_BR</string>
     <key>CFBundleDisplayName</key>
-    <string>Skydive</string>
+    <string>Vigia</string>
     <key>CFBundleExecutable</key>
-    <string>Skydive</string>
+    <string>Vigia</string>
     <key>CFBundleIdentifier</key>
-    <string>org.skydive.mac</string>
+    <string>org.vigia.mac</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Skydive</string>
+    <string>Vigia</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -29,8 +29,8 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>O Skydive usa o microfone para ouvir seus pedidos e transformá-los em texto para agir no computador.</string>
+    <string>O Vigia usa o microfone para ouvir seus pedidos e transformá-los em texto para agir no computador.</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Skydive Open Source, licença MIT</string>
+    <string>Vigia Open Source, licença MIT</string>
 </dict>
 </plist>

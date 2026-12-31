@@ -5,9 +5,9 @@ import json
 import urllib.error
 from dataclasses import replace
 
-from skydive.config import Settings
-from skydive.models import Frame
-from skydive.verifier import DecisionVerifier, Verdict, build_state, build_verifier
+from vigia.config import Settings
+from vigia.models import Frame
+from vigia.verifier import DecisionVerifier, Verdict, build_state, build_verifier
 
 
 class _Reply(io.BytesIO):
@@ -131,8 +131,8 @@ def test_build_state_contains_photo_only_when_frame_is_given():
 
 def test_build_verifier_needs_key_and_respects_off(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    monkeypatch.delenv("SKYDIVE_OPENAI_KEY", raising=False)
-    auto = Settings(provider="openai", api_key_env="SKYDIVE_OPENAI_KEY", verifier="auto")
+    monkeypatch.delenv("VIGIA_OPENAI_KEY", raising=False)
+    auto = Settings(provider="openai", api_key_env="VIGIA_OPENAI_KEY", verifier="auto")
     assert build_verifier(auto) is None
     monkeypatch.setenv("OPENROUTER_API_KEY", "chave-teste")
     built = build_verifier(replace(auto, verifier="auto"))
@@ -144,11 +144,11 @@ def test_build_verifier_needs_key_and_respects_off(monkeypatch):
 
 
 def test_settings_read_verifier_controls_from_environment(monkeypatch):
-    monkeypatch.setenv("SKYDIVE_VERIFIER", "off")
-    monkeypatch.setenv("SKYDIVE_VERIFIER_MODEL", "google/gemini-decision-2")
-    monkeypatch.setenv("SKYDIVE_VERIFIER_FALLBACK", "")
-    monkeypatch.setenv("SKYDIVE_VERIFY_THRESHOLD", "0.9")
-    monkeypatch.setenv("SKYDIVE_VERIFIER_TIMEOUT", "2.5")
+    monkeypatch.setenv("VIGIA_VERIFIER", "off")
+    monkeypatch.setenv("VIGIA_VERIFIER_MODEL", "google/gemini-decision-2")
+    monkeypatch.setenv("VIGIA_VERIFIER_FALLBACK", "")
+    monkeypatch.setenv("VIGIA_VERIFY_THRESHOLD", "0.9")
+    monkeypatch.setenv("VIGIA_VERIFIER_TIMEOUT", "2.5")
     settings = Settings.from_env(provider="openai")
     assert settings.verifier == "off" and settings.verifier_model == "google/gemini-decision-2"
     assert settings.verifier_fallback == "" and settings.verify_threshold == 0.9 and settings.verifier_timeout == 2.5

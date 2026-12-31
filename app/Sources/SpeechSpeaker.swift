@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// Speaks Skydive's replies with the best Brazilian Portuguese voice installed on the Mac.
+/// Speaks Vigia's replies with the best Brazilian Portuguese voice installed on the Mac.
 final class SpeechSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
     private var completion: (() -> Void)?

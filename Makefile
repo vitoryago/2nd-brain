@@ -1,14 +1,14 @@
 PYTHON ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
-NATIVE := bin/skydive-native
+NATIVE := bin/vigia-native
 
 .PHONY: help setup native app test demo run serve doctor clean
 
 help:
 	@echo "make setup    cria o ambiente Python e compila o ajudante nativo do Mac"
 	@echo "make native   compila só o ajudante nativo (Swift, sem dependências)"
-	@echo "make app      compila o aplicativo de Mac com voz (app/Skydive.app)"
+	@echo "make app      compila o aplicativo de Mac com voz (app/Vigia.app)"
 	@echo "make test     roda os testes automáticos"
 	@echo "make demo     mostra uma demonstração offline (sem chave, sem clicar em nada)"
 	@echo "make doctor   confere permissões do Mac, chave e modelo"
@@ -22,9 +22,9 @@ setup: native
 	@"$(BIN)/python" -m pip install --quiet --disable-pip-version-check -e ".[dev]"
 
 native: $(NATIVE)
-$(NATIVE): native/SkydiveNative.swift
+$(NATIVE): native/VigiaNative.swift
 	@mkdir -p bin
-	swiftc -O native/SkydiveNative.swift -o $(NATIVE)
+	swiftc -O native/VigiaNative.swift -o $(NATIVE)
 
 app:
 	scripts/build_app.sh
@@ -33,20 +33,20 @@ test: setup
 	"$(BIN)/python" -m pytest
 
 demo: setup
-	"$(BIN)/skydive" demo
+	"$(BIN)/vigia" demo
 
 doctor: setup
-	"$(BIN)/skydive" doctor
+	"$(BIN)/vigia" doctor
 
 serve: setup
-	"$(BIN)/skydive" serve --open
+	"$(BIN)/vigia" serve --open
 
 serve-demo: setup
-	"$(BIN)/skydive" serve --fake --open
+	"$(BIN)/vigia" serve --fake --open
 
 run: setup
 	@if [ -z "$(TASK)" ]; then echo 'Use: make run TASK="role para baixo" [LIVE=1]'; exit 2; fi
-	@"$(BIN)/skydive" run "$(TASK)" $(if $(LIVE),--live,)
+	@"$(BIN)/vigia" run "$(TASK)" $(if $(LIVE),--live,)
 
 clean:
 	rm -rf .venv .pytest_cache build dist *.egg-info src/*.egg-info bin __pycache__ .venv-build

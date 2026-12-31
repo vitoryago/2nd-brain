@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from skydive.config import Settings, provider_spec
+from vigia.config import Settings, provider_spec
 
 
 @pytest.fixture(autouse=True)
@@ -10,7 +10,7 @@ def clean_provider_env(monkeypatch):
     import os
 
     for name in list(os.environ):
-        if name.startswith("SKYDIVE_"):
+        if name.startswith("VIGIA_"):
             monkeypatch.delenv(name, raising=False)
 
 
@@ -42,9 +42,9 @@ def test_anthropic_direct_defaults(monkeypatch):
 
 
 def test_provider_can_come_from_env_and_individual_overrides_win(monkeypatch):
-    monkeypatch.setenv("SKYDIVE_PROVIDER", "anthropic")
-    monkeypatch.setenv("SKYDIVE_MODEL", "claude-opus-5-6")
-    monkeypatch.setenv("SKYDIVE_FALLBACK_MODEL", "")
+    monkeypatch.setenv("VIGIA_PROVIDER", "anthropic")
+    monkeypatch.setenv("VIGIA_MODEL", "claude-opus-5-6")
+    monkeypatch.setenv("VIGIA_FALLBACK_MODEL", "")
     settings = Settings.from_env()
     assert settings.provider == "anthropic" and settings.model == "claude-opus-5-6"
     assert settings.fallback_model == ""
@@ -52,7 +52,7 @@ def test_provider_can_come_from_env_and_individual_overrides_win(monkeypatch):
 
 
 def test_explicit_provider_argument_wins_over_environment(monkeypatch):
-    monkeypatch.setenv("SKYDIVE_PROVIDER", "anthropic")
+    monkeypatch.setenv("VIGIA_PROVIDER", "anthropic")
     settings = Settings.from_env(provider="openai")
     assert settings.provider == "openai" and settings.api_key_env == "OPENAI_API_KEY"
 
@@ -65,8 +65,8 @@ def test_unknown_provider_is_a_clear_localized_error():
 
 
 def test_takeover_mode_defaults_to_active_and_accepts_overrides(monkeypatch):
-    monkeypatch.delenv("SKYDIVE_TAKEOVER", raising=False)
+    monkeypatch.delenv("VIGIA_TAKEOVER", raising=False)
     assert Settings.from_env().takeover == "active"
     for raw, expected in [("move", "move"), ("any", "move"), ("off", "off"), ("0", "off"), ("active", "active"), ("qualquer", "active")]:
-        monkeypatch.setenv("SKYDIVE_TAKEOVER", raw)
+        monkeypatch.setenv("VIGIA_TAKEOVER", raw)
         assert Settings.from_env().takeover == expected, raw

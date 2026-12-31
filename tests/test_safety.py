@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from skydive.models import Plan
-from skydive.safety import (
+from vigia.models import Plan
+from vigia.safety import (
     PlanError,
     confirmation_reason,
     element_risk_reason,
@@ -141,13 +141,13 @@ def test_element_actions_are_normalized_with_id_role_and_label():
     plan = plan_from_data({"actions": [
         {"type": "ax_press", "id": 1, "why": "botão laranja"},
         {"type": "AX_FOCUS", "id": "2", "why": "campo"},
-        {"type": "type", "text": "skydive"},
+        {"type": "type", "text": "vigia"},
         {"type": "press", "keys": ["cmd", "a"]},
         {"type": "scroll", "dx": 0, "dy": 6, "x": 500, "y": 500},
     ]}, max_actions=5, elements=AX_LIST)
     assert plan.actions[0] == {"type": "ax_press", "id": 1, "role": "Button", "label": "Clique aqui", "why": "botão laranja"}
     assert plan.actions[1] == {"type": "ax_focus", "id": 2, "role": "TextField", "label": "Digite algo aqui...", "why": "campo"}
-    assert plan.actions[2] == {"type": "type", "text": "skydive"}
+    assert plan.actions[2] == {"type": "type", "text": "vigia"}
     assert plan.actions[3] == {"type": "press", "keys": ["cmd", "a"]}
     # In an element step coordinates are dropped, so a scroll goes to whatever has focus.
     assert plan.actions[4] == {"type": "scroll", "dx": 0, "dy": 6}

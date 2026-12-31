@@ -8,7 +8,7 @@ import urllib.request
 
 import pytest
 
-from skydive.server import TaskManager, make_server
+from vigia.server import TaskManager, make_server
 
 
 class Client:
@@ -71,7 +71,7 @@ def test_console_and_status(app):
     code, content_type, body = client.get("/")
     assert code == 200 and content_type.startswith("text/html")
     html = body.decode("utf-8")
-    for marker in ("SKYDIVE", "Simular", "Agir no computador", "DIÁRIO DE BORDO", "PRÉVIA DA TELA", "Pode fazer"):
+    for marker in ("VIGIA", "Simular", "Agir no computador", "DIÁRIO DE BORDO", "PRÉVIA DA TELA", "Pode fazer"):
         assert marker in html
     code, status = client.get_json("/api/status")
     assert code == 200 and status["ok"] is True and status["fake"] is True
@@ -208,7 +208,7 @@ def test_list_tasks_is_newest_first(app):
 
 def test_task_accepts_bounded_conversation_context(app):
     client, _ = app
-    code, body = client.post("/api/tasks", {"task": "role para baixo 2", "mode": "dry_run", "context": "Pessoa: oi\nSkydive: olá"})
+    code, body = client.post("/api/tasks", {"task": "role para baixo 2", "mode": "dry_run", "context": "Pessoa: oi\nVigia: olá"})
     assert code == 202
     snapshot = client.wait(body["id"], {"done"})
     assert snapshot["status"] == "done"

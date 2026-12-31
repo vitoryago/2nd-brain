@@ -1,4 +1,4 @@
-"""Data types shared by the Skydive engine, CLI and local server."""
+"""Data types shared by the Vigia engine, CLI and local server."""
 
 from __future__ import annotations
 

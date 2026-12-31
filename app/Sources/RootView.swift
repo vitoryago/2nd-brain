@@ -106,7 +106,7 @@ struct RootView: View {
         HStack(alignment: .center, spacing: 10) {
             logo
             VStack(alignment: .leading, spacing: 1) {
-                Text("Skydive")
+                Text("Vigia")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.skyText)
                 HStack(spacing: 5) {
@@ -131,22 +131,37 @@ struct RootView: View {
                         .overlay(Circle().stroke(Color.white.opacity(0.08), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .help("Esconder o Skydive (ele continua no menu de cima)")
+                .help("Esconder o Vigia (ele continua no menu de cima)")
             }
         }
     }
 
     private var logo: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(LinearGradient(colors: [Color.skyBlue, Color(hex: 0x1B5FBE)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 35, height: 35)
-                .shadow(color: Color.skyBlue.opacity(0.45), radius: 8, x: 0, y: 4)
-            Image(systemName: "airplane.departure")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.white)
-                .rotationEffect(.degrees(-8))
+        Canvas { context, size in
+            let s = min(size.width, size.height) / 48.0
+            var arc = Path()
+            arc.move(to: CGPoint(x: 10 * s, y: 22 * s))
+            arc.addCurve(
+                to: CGPoint(x: 38 * s, y: 22 * s),
+                control1: CGPoint(x: 14 * s, y: 14 * s),
+                control2: CGPoint(x: 34 * s, y: 14 * s)
+            )
+            var mark = Path()
+            mark.move(to: CGPoint(x: 17 * s, y: 22 * s))
+            mark.addLine(to: CGPoint(x: 24 * s, y: 37 * s))
+            mark.addLine(to: CGPoint(x: 31 * s, y: 22 * s))
+            let stroke = StrokeStyle(lineWidth: 3.2 * s, lineCap: .round, lineJoin: .round)
+            context.stroke(arc, with: .color(Color(hex: 0x04101E)), style: stroke)
+            context.stroke(mark, with: .color(Color(hex: 0x04101E)), style: stroke)
+            let dot = CGRect(x: (24 - 2.4) * s, y: (40 - 2.4) * s, width: 4.8 * s, height: 4.8 * s)
+            context.fill(Path(ellipseIn: dot), with: .color(Color(hex: 0xFFB454)))
         }
+        .frame(width: 35, height: 35)
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(LinearGradient(colors: [Color(hex: 0x9AF1FF), Color(hex: 0x39B9FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        )
+        .shadow(color: Color(hex: 0x2BB7FF).opacity(0.35), radius: 8, x: 0, y: 4)
     }
 
     private var statusColor: Color {
@@ -307,7 +322,7 @@ struct RootView: View {
                 Text("O motor não abriu")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.skyText)
-                Text(model.engineMessage ?? "Não consegui abrir o motor do Skydive.")
+                Text(model.engineMessage ?? "Não consegui abrir o motor do Vigia.")
                     .font(.system(size: 13))
                     .foregroundStyle(Color.skyMuted)
                     .multilineTextAlignment(.center)
@@ -329,7 +344,7 @@ struct RootView: View {
             } else {
                 ProgressView()
                     .controlSize(.small)
-                Text("Abrindo o motor do Skydive…")
+                Text("Abrindo o motor do Vigia…")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color.skyMuted)
             }

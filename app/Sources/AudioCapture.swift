@@ -4,7 +4,7 @@ import Foundation
 /// Microphone capture. Produces PCM16 little-endian mono at 24 kHz, the format the
 /// realtime transcription endpoint expects, plus a normalized RMS level for the UI and VAD.
 final class AudioCapture {
-    let queue = DispatchQueue(label: "com.skydive.audio.capture")
+    let queue = DispatchQueue(label: "com.vigia.audio.capture")
 
     /// Called on `queue` for every converted buffer.
     var onChunk: ((Data, Float) -> Void)?

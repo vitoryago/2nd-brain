@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from skydive.agent import Agent
-from skydive.screen import FakeScreen
-from skydive.verifier import Verdict
+from vigia.agent import Agent
+from vigia.screen import FakeScreen
+from vigia.verifier import Verdict
 
 from conftest import RecordingPlanner
 

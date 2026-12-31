@@ -151,41 +151,41 @@ class Settings:
 
     @classmethod
     def from_env(cls, provider: str | None = None, **overrides: object) -> "Settings":
-        chosen = provider if provider is not None else os.environ.get("SKYDIVE_PROVIDER")
+        chosen = provider if provider is not None else os.environ.get("VIGIA_PROVIDER")
         spec = provider_spec(chosen)
         # Provider defaults apply when the individual variables are not set. An explicit empty
-        # SKYDIVE_FALLBACK_MODEL disables the fallback for the selected provider.
-        fallback_raw = os.environ.get("SKYDIVE_FALLBACK_MODEL")
+        # VIGIA_FALLBACK_MODEL disables the fallback for the selected provider.
+        fallback_raw = os.environ.get("VIGIA_FALLBACK_MODEL")
         fallback = spec.fallback_model if fallback_raw is None else fallback_raw.strip()
         base = cls(
             provider=spec.name,
-            model=os.environ.get("SKYDIVE_MODEL", "").strip() or spec.model,
+            model=os.environ.get("VIGIA_MODEL", "").strip() or spec.model,
             fallback_model=fallback,
-            api_base=(os.environ.get("SKYDIVE_API_BASE", "").strip() or spec.api_base).rstrip("/"),
-            max_steps=_env_int("SKYDIVE_MAX_STEPS", DEFAULT_MAX_STEPS, 1, 40),
-            max_actions=_env_int("SKYDIVE_MAX_ACTIONS", DEFAULT_MAX_ACTIONS, 1, 8),
-            planner_timeout=_env_float("SKYDIVE_PLANNER_TIMEOUT", 40.0, 3.0, 180.0),
-            settle_ms=_env_int("SKYDIVE_SETTLE_MS", 280, 0, 3000),
-            launch_settle_ms=_env_int("SKYDIVE_LAUNCH_SETTLE_MS", 900, 0, 6000),
-            viewport_width=_env_int("SKYDIVE_VIEWPORT_WIDTH", 1280, 640, 2048),
-            jpeg_quality=_env_int("SKYDIVE_JPEG_QUALITY", 72, 30, 95),
-            reasoning=os.environ.get("SKYDIVE_REASONING", "low").strip() or "low",
-            voice=os.environ.get("SKYDIVE_VOICE", "").strip().lower() in {"1", "true", "yes", "on"},
-            say_voice=os.environ.get("SKYDIVE_SAY_VOICE", "").strip(),
-            api_key_env=os.environ.get("SKYDIVE_API_KEY_ENV", "").strip() or spec.api_key_env,
-            routing=os.environ.get("SKYDIVE_ROUTING", "throughput").strip() or "throughput",
-            ax_mode=_ax_mode(os.environ.get("SKYDIVE_AX", "auto")),
-            takeover=_takeover_mode(os.environ.get("SKYDIVE_TAKEOVER")),
-            verifier=_verifier_mode(os.environ.get("SKYDIVE_VERIFIER")),
-            verifier_model=os.environ.get("SKYDIVE_VERIFIER_MODEL", "").strip() or DEFAULT_VERIFIER_MODEL,
+            api_base=(os.environ.get("VIGIA_API_BASE", "").strip() or spec.api_base).rstrip("/"),
+            max_steps=_env_int("VIGIA_MAX_STEPS", DEFAULT_MAX_STEPS, 1, 40),
+            max_actions=_env_int("VIGIA_MAX_ACTIONS", DEFAULT_MAX_ACTIONS, 1, 8),
+            planner_timeout=_env_float("VIGIA_PLANNER_TIMEOUT", 40.0, 3.0, 180.0),
+            settle_ms=_env_int("VIGIA_SETTLE_MS", 280, 0, 3000),
+            launch_settle_ms=_env_int("VIGIA_LAUNCH_SETTLE_MS", 900, 0, 6000),
+            viewport_width=_env_int("VIGIA_VIEWPORT_WIDTH", 1280, 640, 2048),
+            jpeg_quality=_env_int("VIGIA_JPEG_QUALITY", 72, 30, 95),
+            reasoning=os.environ.get("VIGIA_REASONING", "low").strip() or "low",
+            voice=os.environ.get("VIGIA_VOICE", "").strip().lower() in {"1", "true", "yes", "on"},
+            say_voice=os.environ.get("VIGIA_SAY_VOICE", "").strip(),
+            api_key_env=os.environ.get("VIGIA_API_KEY_ENV", "").strip() or spec.api_key_env,
+            routing=os.environ.get("VIGIA_ROUTING", "throughput").strip() or "throughput",
+            ax_mode=_ax_mode(os.environ.get("VIGIA_AX", "auto")),
+            takeover=_takeover_mode(os.environ.get("VIGIA_TAKEOVER")),
+            verifier=_verifier_mode(os.environ.get("VIGIA_VERIFIER")),
+            verifier_model=os.environ.get("VIGIA_VERIFIER_MODEL", "").strip() or DEFAULT_VERIFIER_MODEL,
             verifier_fallback=(
-                os.environ["SKYDIVE_VERIFIER_FALLBACK"].strip()
-                if "SKYDIVE_VERIFIER_FALLBACK" in os.environ else DEFAULT_VERIFIER_FALLBACK
+                os.environ["VIGIA_VERIFIER_FALLBACK"].strip()
+                if "VIGIA_VERIFIER_FALLBACK" in os.environ else DEFAULT_VERIFIER_FALLBACK
             ),
-            verifier_timeout=_env_float("SKYDIVE_VERIFIER_TIMEOUT", 4.0, 1.0, 20.0),
-            verify_threshold=_env_float("SKYDIVE_VERIFY_THRESHOLD", DEFAULT_VERIFY_THRESHOLD, 0.5, 0.99),
-            server_host=os.environ.get("SKYDIVE_HOST", "127.0.0.1").strip() or "127.0.0.1",
-            server_port=_env_int("SKYDIVE_PORT", 8787, 1, 65535),
+            verifier_timeout=_env_float("VIGIA_VERIFIER_TIMEOUT", 4.0, 1.0, 20.0),
+            verify_threshold=_env_float("VIGIA_VERIFY_THRESHOLD", DEFAULT_VERIFY_THRESHOLD, 0.5, 0.99),
+            server_host=os.environ.get("VIGIA_HOST", "127.0.0.1").strip() or "127.0.0.1",
+            server_port=_env_int("VIGIA_PORT", 8787, 1, 65535),
         )
         return replace(base, **overrides) if overrides else base
 

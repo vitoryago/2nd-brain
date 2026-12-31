@@ -2,12 +2,12 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-final class SkydivePanel: NSPanel {
+final class VigiaPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 }
 
-private let skydiveHotKeyCallback: EventHandlerUPP = { _, event, userData in
+private let vigiaHotKeyCallback: EventHandlerUPP = { _, event, userData in
     guard let event, let userData else { return noErr }
     var hotKeyID = EventHotKeyID()
     GetEventParameter(
@@ -34,7 +34,7 @@ private let skydiveHotKeyCallback: EventHandlerUPP = { _, event, userData in
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     let model = AppModel()
-    private var panel: SkydivePanel?
+    private var panel: VigiaPanel?
     private var statusItem: NSStatusItem?
     private var hotKeyRef: EventHotKeyRef?
     private var hotKeyHandlerRef: EventHandlerRef?
@@ -67,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         root.onClose = { [weak self] in self?.hidePanel() }
         let hosting = NSHostingView(rootView: root.environmentObject(model))
         hosting.frame = NSRect(x: 0, y: 0, width: 432, height: 700)
-        let panel = SkydivePanel(
+        let panel = VigiaPanel(
             contentRect: hosting.frame,
             styleMask: [.borderless, .resizable, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.minSize = NSSize(width: 380, height: 560)
-        panel.title = "Skydive"
+        panel.title = "Vigia"
         panel.isReleasedWhenClosed = false
         panel.contentView = hosting
         panel.delegate = self
@@ -130,10 +130,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func buildStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            let image = NSImage(systemSymbolName: "wind", accessibilityDescription: "Skydive")
+            let image = NSImage(systemSymbolName: "wind", accessibilityDescription: "Vigia")
             image?.isTemplate = true
             button.image = image
-            button.toolTip = "Skydive: fale e eu ajo"
+            button.toolTip = "Vigia: fale e eu ajo"
         }
         let menu = NSMenu()
         menu.delegate = self
@@ -144,7 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let open = NSMenuItem(title: "Abrir Skydive", action: #selector(menuOpen), keyEquivalent: "")
+        let open = NSMenuItem(title: "Abrir Vigia", action: #selector(menuOpen), keyEquivalent: "")
         open.target = self
         menu.addItem(open)
 
@@ -164,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(hint)
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "Sair do Skydive", action: #selector(menuQuit), keyEquivalent: "")
+        let quit = NSMenuItem(title: "Sair do Vigia", action: #selector(menuQuit), keyEquivalent: "")
         quit.target = self
         menu.addItem(quit)
     }
@@ -182,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)),
         ]
         let userData = Unmanaged.passUnretained(self).toOpaque()
-        InstallEventHandler(GetApplicationEventTarget(), skydiveHotKeyCallback, eventTypes.count, &eventTypes, userData, &hotKeyHandlerRef)
+        InstallEventHandler(GetApplicationEventTarget(), vigiaHotKeyCallback, eventTypes.count, &eventTypes, userData, &hotKeyHandlerRef)
         let hotKeyID = EventHotKeyID(signature: OSType(0x534B5953), id: 1) // 'SKYS'
         RegisterEventHotKey(UInt32(kVK_Space), UInt32(cmdKey | optionKey), hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef)
     }
