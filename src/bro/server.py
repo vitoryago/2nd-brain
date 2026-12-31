@@ -23,7 +23,8 @@ from . import __version__
 from .agent import TERMINAL_STATUSES, Agent
 from .config import Settings
 from .planner import FakePlanner, build_planner
-from .screen import FakeScreen, MacScreen
+from .screen import FakeScreen
+from .screen_factory import build_screen
 
 TASK_PATH = re.compile(r"^/api/tasks/([a-f0-9]{6,32})(?:/(stop|confirm|frame))?$")
 MAX_BODY = 64 * 1024
@@ -79,12 +80,19 @@ class TaskManager:
         self._backend = self._probe_backend()
 
     def _probe_backend(self) -> dict[str, Any]:
+        screen: Any = None
         try:
-            if self.fake:
-                return FakeScreen(self.settings).doctor()
-            return MacScreen(self.settings).doctor()
+            screen = build_screen(self.settings, fake=self.fake)
+            return screen.doctor()
         except Exception as exc:  # doctor must not crash the API
-            return {"ok": False, "backend": "fake" if self.fake else "macos", "error": str(exc)}
+            backend = "fake" if self.fake else platform.system().lower()
+            return {"ok": False, "backend": backend, "error": str(exc)}
+        finally:
+            if screen is not None:
+                try:
+                    screen.close()
+                except Exception:
+                    pass
 
     # -------------------------------------------------------------- reads
     def status(self) -> dict[str, Any]:
@@ -215,12 +223,8 @@ class TaskManager:
         with task.lock:
             task.status = "running"
         try:
-            if self.fake:
-                screen: MacScreen | FakeScreen = FakeScreen(self.settings)
-                planner: Any = FakePlanner()
-            else:
-                screen = MacScreen(self.settings)
-                planner = build_planner(self.settings)
+            screen = build_screen(self.settings, fake=self.fake)
+            planner: Any = FakePlanner() if self.fake else build_planner(self.settings)
             settings = self.settings
 
             def on_event(event: dict[str, Any]) -> None:

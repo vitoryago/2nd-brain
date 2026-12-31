@@ -1,0 +1,117 @@
+name: Desktop builds
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-tk python3-venv xvfb xdotool imagemagick xclip x11-utils
+      - name: Create virtualenv
+        run: python3 -m venv .venv
+      - name: Install Bro
+        run: |
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -e ".[dev]"
+      - name: Run tests under a virtual display
+        run: xvfb-run -a .venv/bin/python -m pytest -q
+
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Bro
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run tests
+        run: python -m pytest -q
+
+  build-linux:
+    needs: [test-linux, test-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-tk python3-venv xvfb
+      - name: Create virtualenv and install
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -e . pyinstaller
+      - name: Build single-file executable
+        run: .venv/bin/python scripts/build_desktop.py
+      - name: Smoke test the built executable
+        run: xvfb-run -a dist/Bro --smoke
+      - name: Package
+        run: |
+          cd dist
+          mv Bro Bro-linux
+          tar -czf Bro-linux-x86_64.tar.gz Bro-linux
+          mv Bro-linux-x86_64.tar.gz ..
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bro-linux
+          path: Bro-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  build-windows:
+    needs: [test-linux, test-windows]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pyinstaller
+      - name: Build single-file executable
+        run: python scripts/build_desktop.py
+      - name: Smoke test the built executable
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Bro.exe" -ArgumentList "--smoke" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Bro.exe --smoke falhou: $($p.ExitCode)" }
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path dist\Bro.exe -DestinationPath Bro-windows-x64.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bro-windows
+          path: Bro-windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/Bro-linux-x86_64.tar.gz
+            artifacts/Bro-windows-x64.zip
+          generate_release_notes: true

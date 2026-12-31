@@ -29,8 +29,8 @@ class PlannerReply:
     usage: dict[str, Any] = field(default_factory=dict)
 
 
-SYSTEM_PROMPT = """You are Bro, a fast computer-use agent that operates the user's real Mac desktop. Each step gives you ONE observation:
-A) ACCESSIBLE ELEMENTS: a numbered text list of buttons, links, fields and labels of the front window, read from the macOS Accessibility tree. In this case there is NO screenshot.
+SYSTEM_PROMPT = """You are Bro, a fast computer-use agent that operates the user's real desktop. Each step gives you ONE observation:
+A) ACCESSIBLE ELEMENTS: a numbered text list of buttons, links, fields and labels of the front window, read from the desktop Accessibility tree. In this case there is NO screenshot.
 B) A screenshot of the main display, when the window does not expose usable elements. In this case there is no element list.
 Reply with exactly ONE JSON object and nothing else.
 

@@ -12,12 +12,12 @@ from .planner import PlannerError, PlannerReply, usable_elements
 from .safety import PlanError, confirmation_reason, parse_json_object, plan_from_data
 from .screen import (
     FakeScreen,
-    MacScreen,
     PlanExecutionError,
     ScreenError,
     _fold_app_name,
     to_native_actions,
 )
+from .screen_factory import build_screen
 from .config import Settings
 from .verifier import Verdict, build_verifier, summarize_observation
 
@@ -99,7 +99,7 @@ class Agent:
 
     def __init__(
         self,
-        screen: MacScreen | FakeScreen,
+        screen: Any,
         planner: Any,
         settings: Settings,
         on_event: EventCallback | None = None,
@@ -833,4 +833,4 @@ def make_agent(settings: Settings, fake: bool = False, **callbacks: Any) -> Agen
 
     if fake:
         return Agent(FakeScreen(settings), FakePlanner(), settings, **callbacks)
-    return Agent(MacScreen(settings), build_planner(settings), settings, **callbacks)
+    return Agent(build_screen(settings), build_planner(settings), settings, **callbacks)

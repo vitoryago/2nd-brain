@@ -29,6 +29,7 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 bro = "bro.cli:main"
+bro-desktop = "bro.desktop:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
