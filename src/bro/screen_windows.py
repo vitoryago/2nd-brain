@@ -22,6 +22,7 @@ from .screen_portable import PortableScreen, key_tokens
 
 _WIN_HEADER = r"""
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
@@ -53,6 +54,39 @@ _WIN_ALIASES = {
     "code": ["code"], "visual studio code": ["code"], "vs code": ["code"],
     "safari": ["msedge"], "textedit": ["notepad"],
 }
+
+_WIN_ALIASES.update({
+    "microsoft edge": ["msedge"], "mozilla firefox": ["firefox"],
+    "navegador": ["chrome", "msedge", "firefox"], "browser": ["chrome", "msedge", "firefox"],
+    "navegador web": ["chrome", "msedge", "firefox"],
+})
+_WIN_ALIASES = {_fold_app_name(name): values for name, values in _WIN_ALIASES.items()}
+
+
+def _browser_path(name: str) -> str | None:
+    if os.name != "nt" or name not in {"chrome", "msedge", "firefox"}:
+        return None
+    import winreg
+
+    exe = name + ".exe"
+    key = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths" + "\\" + exe
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(hive, key) as handle:
+                value, _ = winreg.QueryValueEx(handle, "")
+            path = Path(os.path.expandvars(str(value).strip().strip('"')))
+            if path.is_absolute() and path.name.lower() == exe and path.is_file():
+                return str(path)
+        except OSError:
+            continue
+    folder = {"chrome": "Google/Chrome/Application", "msedge": "Microsoft/Edge/Application",
+              "firefox": "Mozilla Firefox"}[name]
+    for var in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+        root = os.getenv(var)
+        if root and (path := Path(root) / folder / exe).is_file():
+            return str(path)
+    return None
+
 
 _VK = {
     "return": 0x0D, "enter": 0x0D, "tab": 0x09, "escape": 0x1B, "esc": 0x1B,
@@ -104,6 +138,7 @@ class WindowsScreen(PortableScreen):
             or "powershell"
         )
         self._counter = 0
+        self.motion = os.name=="nt" and os.getenv("BRO_MOTION")=="1"
 
     # ------------------------------------------------------------ PowerShell bridge
     def _run_ps(self, script: str, timeout: float = 15.0) -> Any:
@@ -114,6 +149,7 @@ class WindowsScreen(PortableScreen):
             proc = subprocess.run(
                 [self.shell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(path)],
                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except FileNotFoundError as exc:
             raise ScreenError(f"Não encontrei o PowerShell: {exc}") from None
@@ -135,7 +171,41 @@ class WindowsScreen(PortableScreen):
         except json.JSONDecodeError:
             return {"text": lines[-1]}
 
+    native_link_navigation = True
+
+    def local_controls(self):
+        if not self.motion:
+            return []
+        from .motion import visible_links
+        self.screen_width,self.screen_height=self._screen_size()
+        try:
+            return visible_links(self)
+        except Exception:
+            return []
+
+    def accessibility(self):
+        if self.motion:
+            try:
+                from .motion import keypad_snapshot
+                return keypad_snapshot(self)
+            except Exception:
+                self.keypad = {}
+        return super().accessibility()
+
     def _probe(self) -> dict[str, Any]:
+        if os.name == "nt" and os.getenv("BRO_WINDOWS_MEMORY") == "1":
+            import ctypes
+            from ctypes.wintypes import POINT
+            user = ctypes.windll.user32
+            width, height = user.GetSystemMetrics(0), user.GetSystemMetrics(1)
+            pt = POINT()
+            if width > 0 and height > 0 and user.GetCursorPos(ctypes.byref(pt)):
+                return {
+                    "ok": True, "screen_width": width, "screen_height": height,
+                    "display_count": user.GetSystemMetrics(80) or 1, "screen_capture": True,
+                    "accessibility": False, "post_events": True, "listen_events": False,
+                    "cursor": {"x": float(pt.x), "y": float(pt.y)},
+                }
         answer = self._run_ps(r"""
 $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $p = New-Object BroWin+POINT
@@ -151,6 +221,12 @@ $p = New-Object BroWin+POINT
         }
 
     def _cursor(self) -> tuple[float, float]:
+        if os.name == "nt" and os.getenv("BRO_WINDOWS_MEMORY") == "1":
+            import ctypes
+            from ctypes.wintypes import POINT
+            pt = POINT()
+            if ctypes.windll.user32.GetCursorPos(ctypes.byref(pt)):
+                return float(pt.x), float(pt.y)
         answer = self._run_ps(r"""
 $p = New-Object BroWin+POINT
 [void][BroWin]::GetCursorPos([ref]$p)
@@ -162,6 +238,17 @@ $p = New-Object BroWin+POINT
 
     # ------------------------------------------------------------ capture
     def _capture_jpeg(self) -> tuple[bytes, int, int]:
+        if os.name == "nt" and os.getenv("BRO_WINDOWS_MEMORY") == "1":
+            import io
+            try:
+                from PIL import Image, ImageGrab
+                image = ImageGrab.grab(all_screens=False)
+                image.thumbnail((self.settings.viewport_width, image.height), Image.Resampling.BILINEAR)
+                buf = io.BytesIO()
+                image.convert("RGB").save(buf, format="JPEG", quality=self.settings.jpeg_quality)
+                return buf.getvalue(), image.width, image.height
+            except (ImportError, OSError):
+                pass  # Use the existing PowerShell path on unsupported hosts.
         self._counter += 1
         out = self._temp_dir / f"shot-{os.getpid()}-{self._counter}.jpg"
         script = f"""
@@ -202,9 +289,41 @@ $bmp.Dispose(); $small.Dispose()
 
     # ------------------------------------------------------------ actions
     def _move(self, x: float, y: float) -> None:
+        if self.motion:
+            from .motion import glide
+            return glide(self,x,y)
         self._run_ps(f"[void][BroWin]::SetCursorPos({int(round(x))}, {int(round(y))})", timeout=8.0)
 
     def _click(self, x: float, y: float, button: str, clicks: int, modifiers: list[str]) -> None:
+        if os.name == "nt" and os.getenv("BRO_WINDOWS_MEMORY") == "1":
+            import ctypes
+            user = ctypes.windll.user32
+            if self.motion:
+                from .motion import glide
+                glide(self,x,y)
+            elif not user.SetCursorPos(round(x), round(y)):
+                raise PlanExecutionError("Não consegui posicionar o ponteiro.")
+            down, up = {"left": (2,4), "right": (8,16), "middle": (32,64)}[button]
+            mod_vks = _mods(key_tokens(modifiers)) if modifiers else []
+            pressed: list[int] = []
+            try:
+                for vk in mod_vks:
+                    if user.GetAsyncKeyState(vk) & 0x8000:
+                        continue
+                    user.keybd_event(vk, 0, 0, 0)
+                    pressed.append(vk)
+                for _ in range(max(1, int(clicks))):
+                    user.mouse_event(down, 0, 0, 0, 0)
+                    try:
+                        time.sleep(.035)
+                    finally:
+                        user.mouse_event(up, 0, 0, 0, 0)
+                    if _ + 1 < max(1, int(clicks)):
+                        time.sleep(.070)
+            finally:
+                for vk in reversed(pressed):
+                    user.keybd_event(vk, 0, 2, 0)
+            return
         downs = {"left": (0x0002, 0x0004), "right": (0x0008, 0x0010), "middle": (0x0020, 0x0040)}
         down, up = downs.get(button, downs["left"])
         mod_keys = _mods(key_tokens(modifiers))
@@ -306,7 +425,8 @@ if ($p) { @{ name = $p.ProcessName; title = $p.MainWindowTitle } | ConvertTo-Jso
         is_url = target.lower().startswith(("http://", "https://"))
         folded = _fold_app_name(target)
         aliases = _WIN_ALIASES.get(folded, [])
-        candidates = ([target] if is_url else aliases + [target])
+        resolved = [path for alias in aliases if (path := _browser_path(alias))]
+        candidates = [target] if is_url else resolved or aliases or [target]
         chosen = candidates[0] if candidates else target
         launched = False
         errors: list[str] = []
@@ -323,7 +443,7 @@ if ($p) { @{ name = $p.ProcessName; title = $p.MainWindowTitle } | ConvertTo-Jso
             raise PlanExecutionError(f"Não consegui abrir o aplicativo “{target}”: {detail}")
         if is_url or chosen.endswith(":") or chosen == "explorer":
             return {"target": target, "opened": chosen, "frontmost": self.frontmost(), "matched": True, "bundle": ""}
-        wanted = {_fold_app_name(chosen), folded, _fold_app_name(Path(chosen).stem)}
+        wanted = {_fold_app_name(Path(chosen).stem)} if resolved else {_fold_app_name(chosen), folded, _fold_app_name(Path(chosen).stem)}
         front = self._wait_front(wanted)
         if not front:
             raise PlanExecutionError(f"Abri “{target}”, mas ele não veio para a frente. Não consegui confirmar que está visível.")

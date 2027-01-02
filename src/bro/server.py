@@ -7,6 +7,7 @@ use the same JSON API to give their own apps eyes and hands.
 from __future__ import annotations
 
 import json
+import os
 import platform
 import re
 import threading
@@ -223,8 +224,16 @@ class TaskManager:
         with task.lock:
             task.status = "running"
         try:
-            screen = build_screen(self.settings, fake=self.fake)
-            planner: Any = FakePlanner() if self.fake else build_planner(self.settings)
+            from .fastpath import is_explicit_repeat
+            if (not self.fake and os.name == "nt" and os.getenv("BRO_WINDOWS_AIM") == "1"
+                    and task.mode == "live" and not task.context and is_explicit_repeat(task.task)):
+                from .aim_windows import AimScreen, AimStop
+                screen, planner = AimScreen(self.settings), AimStop()
+                # One start click plus the 30 target attempts. Never click the score icon.
+                task.max_steps = min(task.max_steps, 31)
+            else:
+                screen = build_screen(self.settings, fake=self.fake)
+                planner = FakePlanner() if self.fake else build_planner(self.settings)
             settings = self.settings
 
             def on_event(event: dict[str, Any]) -> None:

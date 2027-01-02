@@ -382,3 +382,14 @@ def describe_action(action: dict[str, Any]) -> str:
 
 def plan_labels(plan: Plan) -> list[str]:
     return [describe_action(action) for action in plan.actions]
+
+
+def is_explicit_repeat(task: str) -> bool:
+    """Conservative grammar for a repeat-only gesture."""
+    t = " ".join(fold(task).split())
+    if not re.match(r"^(?:clique|acerte)\b", t):
+        return False
+    if not re.search(r"\balvos?\b", t) or not re.search(r"\b(?:repetidamente|continuamente|maximo|quantos|varios)\b", t):
+        return False
+    allowed = set("clique acerte em nos no os o alvos alvo inicial para comecar iniciar depois e entao visiveis visivel na tela enquanto eles aparecerem aparecer surgir surgirem repetidamente continuamente maximo quantos varios de que conseguir puder segundos segundo durante por apenas quando localizar se completar deixe resultado".split())
+    return all(word in allowed or word.isdecimal() for word in re.findall(r"\w+",t))

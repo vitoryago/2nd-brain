@@ -22,6 +22,10 @@ class ProviderSpec:
 
 
 PROVIDER_SPECS: dict[str, ProviderSpec] = {
+    "opendesign": ProviderSpec(
+        name="opendesign", label="OpenDesign", api_base="https://amr-link.open-design.ai/v1",
+        api_key_env="OPENDESIGN_API_KEY", model="deepseek-v4.1-flash-eco-1214",
+    ),
     "openrouter": ProviderSpec(
         name="openrouter",
         label="OpenRouter",
