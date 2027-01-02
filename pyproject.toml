@@ -22,11 +22,11 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Topic :: Desktop Environment",
 ]
-dependencies = []
+dependencies = ["Pillow>=10"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "Pillow>=10"]
-windows = ["Pillow>=10", "uiautomation>=2.0.29; sys_platform == 'win32'", "comtypes>=1.4; sys_platform == 'win32'"]
+dev = ["pytest>=8.0"]
+windows = ["uiautomation>=2.0.29; sys_platform == 'win32'", "comtypes>=1.4; sys_platform == 'win32'"]
 
 [project.scripts]
 bro = "bro.cli:main"

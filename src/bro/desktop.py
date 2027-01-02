@@ -716,6 +716,24 @@ class BroDesktop:
         self.root.mainloop()
 
 
+def _report_startup_error(prefix: str, exc: BaseException, smoke: bool) -> None:
+    message = f"{prefix}: {exc}"
+    try:
+        print(message, file=sys.stderr)
+    except Exception:
+        pass
+    log_path = os.environ.get("BRO_SMOKE_LOG", "").strip()
+    if log_path and smoke:
+        try:
+            import traceback
+
+            with open(log_path, "a", encoding="utf-8") as log:
+                log.write(message + "\n")
+                log.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+        except Exception:
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bro-desktop", description="Janela do Bro para Linux e Windows (texto).")
     parser.add_argument("--fake", action="store_true", help="modo demonstração offline, sem tela real nem chave")
@@ -741,19 +759,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         engine = EmbeddedEngine(settings, fake=fake)
     except Exception as exc:
-        try:
-            print(f"Não consegui iniciar o motor do Bro: {exc}", file=sys.stderr)
-        except Exception:
-            pass
+        _report_startup_error("Não consegui iniciar o motor do Bro", exc, bool(args.smoke))
         return 1
     try:
         app = BroDesktop(engine, settings, mode=args.mode, smoke=bool(args.smoke))
         app.run()
     except Exception as exc:
-        try:
-            print(f"Não consegui abrir a janela do Bro: {exc}", file=sys.stderr)
-        except Exception:
-            pass
+        _report_startup_error("Não consegui abrir a janela do Bro", exc, bool(args.smoke))
         try:
             engine.close()
         except Exception:
