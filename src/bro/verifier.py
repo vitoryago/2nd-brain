@@ -381,6 +381,8 @@ def build_verifier(settings: Settings) -> DecisionVerifier | None:
     """Returns a verifier when enabled (auto/on) and an OpenRouter key is present."""
 
     mode = str(getattr(settings, "verifier", "auto") or "auto").strip().lower()
+    if mode == "auto" and settings.provider == "opendesign":
+        return None  # Cross-provider verification must be explicit.
     if mode in {"off", "none", "0", "false", "nao", "não", "disabled"}:
         return None
     key = _openrouter_key(settings)

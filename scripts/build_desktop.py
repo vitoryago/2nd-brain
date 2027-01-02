@@ -25,11 +25,19 @@ def main() -> int:
         str(ROOT / "packaging" / "bro_desktop.py"),
         "--noconfirm", "--clean", "--onefile", "--windowed", "--name", "Bro",
         "--paths", str(ROOT / "src"),
+        "--hidden-import", "PIL._tkinter_finder",
         "--add-data", f"{ui}{os.pathsep}bro",
         "--distpath", str(ROOT / "dist"),
         "--workpath", str(ROOT / "build" / "pyinstaller"),
         "--specpath", str(ROOT / "build"),
     ]
+    if sys.platform == "win32":
+        for module in ("uiautomation", "comtypes"):
+            try:
+                __import__(module)
+            except ImportError:
+                continue
+            args.extend(["--collect-all", module])
     run(args)
     name = "Bro.exe" if sys.platform == "win32" else "Bro"
     out = ROOT / "dist" / name

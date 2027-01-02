@@ -14,6 +14,12 @@ from bro.config import Settings  # noqa: E402
 from bro.planner import PlannerError, PlannerReply  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def isolate_real_credentials(monkeypatch):
+    for key in ("OPENROUTER_API_KEY", "OPENDESIGN_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+
+
 @pytest.fixture
 def settings() -> Settings:
     return Settings(settle_ms=0, launch_settle_ms=0, voice=False, max_steps=6, max_actions=4)

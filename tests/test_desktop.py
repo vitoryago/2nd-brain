@@ -80,3 +80,17 @@ def test_desktop_window_smoke():
     )
     assert result.returncode == 0, result.stderr + result.stdout
     assert "desktop smoke ok" in result.stdout
+
+
+def test_report_startup_error_writes_smoke_log(tmp_path, monkeypatch):
+    from bro import desktop
+
+    log = tmp_path / "smoke.log"
+    monkeypatch.setenv("BRO_SMOKE_LOG", str(log))
+    try:
+        raise ImportError("No module named 'PIL'")
+    except ImportError as exc:
+        desktop._report_startup_error("Não consegui abrir a janela do Bro", exc, True)
+    text = log.read_text(encoding="utf-8")
+    assert "No module named 'PIL'" in text
+    assert "ImportError" in text

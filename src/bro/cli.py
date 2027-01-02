@@ -12,6 +12,7 @@ from typing import Any
 
 from . import __version__
 from .agent import Agent, status_title
+from .fastpath import match_fast
 from .config import PROVIDER_SPECS, Settings, api_key
 from .planner import FakePlanner, build_planner
 from .screen import FakeScreen, ScreenError
@@ -202,7 +203,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         if not args.json:
             print_event(event)
 
-    if args.fake:
+    if args.fake or (mode == "dry_run" and match_fast(task) is not None):
         screen: Any = FakeScreen(settings)
         planner: Any = FakePlanner()
     else:
